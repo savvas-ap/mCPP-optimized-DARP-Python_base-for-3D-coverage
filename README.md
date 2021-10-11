@@ -37,7 +37,7 @@ This project was created using:
 
 * To install the application, use:
 ```
-git clone https://github.com/alice-st/DARP-Python.git
+git https://github.com/emmarapt/mCPP-optimized-DARP-Python.git
 cd DARP-Python
 ./Dependencies.sh DARP
 source DARP/bin/activate
