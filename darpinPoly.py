@@ -15,6 +15,7 @@ from nodesPlacementOptimization.Rotate import Rotate
 from ConnectComponent import ConnectComponent
 import time
 import xml.etree.cElementTree as ET
+import math
 
 from handleGeo import Dist
 from PathVisualization.PathVisualization import Plot
@@ -219,7 +220,7 @@ class DARPinPoly(DARP):
 			print("\n")
 
 		""" PATH VISUALIZATION """
-		Plot(cart, cartObst, droneNo, missionWaypointsNED).plot()
+		Plot(cartUnrotated, cartObst, droneNo, missionWaypointsNED).plot()
 
 
 
@@ -398,6 +399,30 @@ if __name__ == '__main__':
 
 	""" ---------------------------------- created by emmarapt ------------------------------------------------------"""
 
+	# Phantom 4 pro Image Sensor specs
+	HFOV = 73.4
+	hRes = 5472
+	ImageWidth = 5472
+	ImageHeight = 3648
+	SensorWidth = 13.2
+	SensorHeight = 8
+	FocalLength = 8.8
+
+	def GSD(altitude):
+		return ((2 * altitude * getTanFromDegrees(HFOV / 2)) / hRes) * 100
+
+	def getTanFromDegrees(degrees):
+		return math.tan(degrees * math.pi / 180)
+
+	def covered(altitude):
+		return 2 * altitude * getTanFromDegrees(HFOV / 2)
+
+	def GSDh(altitude):
+		return ((altitude * 100) * (SensorHeight/10)) / ((FocalLength/10) * ImageHeight)
+
+	def GSDw(altitude):
+		return ((altitude * 100) * (SensorWidth/10)) / ((FocalLength/10) * ImageWidth)
+
 	""" RUN WITH POLY"""
 
 	""" PARAMETERS """
@@ -406,7 +431,7 @@ if __name__ == '__main__':
 
 	import json
 
-	file = open('inputVariables.json')
+	file = open('inputVariables_choosepath.json')
 
 	data = json.load(file)
 
@@ -420,7 +445,14 @@ if __name__ == '__main__':
 			for j in data['obstacles'][i]:
 				geoObstacles[i].append([j.get("lat"), j.get("long")])
 
-	scanDist = data['scanningDensity']
+	altitude = data['altitude']
+	percentageOfOverlap = data['percentageOfOverlap']
+
+	scanDist = float("{:.2f}".format(covered(altitude) / (1 + percentageOfOverlap / 100)))
+	print("Scanning Distance:", scanDist)
+	# print("GSD Savvas:", float("{:.2f}".format(GSD(altitude))))
+	print("GSD:", float("{:.2f}".format(max(GSDh(altitude), GSDw(altitude)))))
+
 	droneNo = data['droneNo']
 	portions = data['rPortions']
 	pathsStrictlyInPoly = data['pathsStrictlyInPoly']
@@ -430,7 +462,7 @@ if __name__ == '__main__':
 	for i in data['initialPos']:
 		initial_positions.append([i.get("lat"), i.get("long")])
 
-	notEqualPortions = True
+	notEqualPortions = False
 
 	# Convert geographical to local cartesian coordinates
 	NED_Coords = ConvCoords(geoCoords, geoObstacles).polygonWGS84ToNED()
@@ -442,8 +474,17 @@ if __name__ == '__main__':
 		obstNED = []
 
 	# Rotation and shift optimization
+
+
+
 	start = time.time()
 	optimalParameters = SimulatedAnnealing()
+
+	# Debug for time
+	# import cProfile
+	# cProfile.run('optimalParameters.run(cartUnrotated, obstNED, scanDist)', sort='tottime', )
+	# exit()
+
 	optimalParameters.run(cartUnrotated, obstNED, scanDist)
 	rotate = Rotate()
 	theta = optimalParameters.getOptimalTheta()
