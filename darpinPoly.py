@@ -20,6 +20,7 @@ import math
 from handleGeo import Dist
 from PathVisualization.PathVisualization import Plot
 
+
 class DARPinPoly(DARP):
 
 	def __init__(self, nx, ny, DARPgrid, MaxIter, CCvariation, randomLevel, dcells, importance, notEqualPortions,
@@ -50,11 +51,10 @@ class DARPinPoly(DARP):
 				DARPgrid = initializeDARPGrid(randomInitPos, nx, ny, initial_positions, megaNodes, theta, shiftX,
 											  shiftY)
 				problem = DARP(rows, cols, DARPgrid, MaxIter, CCvariation, randomLevel, dcells, importance,
-							notEqualPortions,
-							portions)
+							   notEqualPortions,
+							   portions)
 				problem.construct_Assignment_Matrix()
 				self.A = problem.getAssignmentMatrix()
-				
 
 			# self.success, DARPAssignmentMatrix = poly.update()
 			if count == 5:
@@ -222,8 +222,6 @@ class DARPinPoly(DARP):
 		""" PATH VISUALIZATION """
 		Plot(cartUnrotated, cartObst, droneNo, missionWaypointsNED).plot()
 
-
-
 	def CalcRealBinaryReg(self, BinaryRobotRegion, rows, cols):
 		temp = np.zeros((2 * rows, 2 * cols))
 		RealBinaryRobotRegion = np.zeros((2 * rows, 2 * cols), dtype=bool)
@@ -245,11 +243,6 @@ class DARPinPoly(DARP):
 			k.performKruskal()
 			MSTs.append(k.mst)
 		return MSTs
-
-
-
-
-
 
 
 if __name__ == '__main__':
@@ -305,39 +298,42 @@ if __name__ == '__main__':
 
 		return DARPgrid
 
-	# argparser = argparse.ArgumentParser(
-	# 	description=__doc__)
-	# argparser.add_argument(
-	# 	'-grid',
-	# 	default=(10, 10),
-	# 	type=int,
-	# 	nargs=2,
-	# 	help='Dimensions of the Grid (default: (10, 10))')
-	# argparser.add_argument(
-	# 	'-obs_pos',
-	# 	default=[5, 6, 7],
-	# 	nargs='*',
-	# 	type=int,
-	# 	help='Dimensions of the Grid (default: (10, 10))')
-	# argparser.add_argument(
-	# 	'-in_pos',
-	# 	default=[1, 3, 9],
-	# 	nargs='*',
-	# 	type=int,
-	# 	help='Initial Positions of the robots (default: (1, 3, 9))')
-	# argparser.add_argument(
-	# 	'-nep',
-	# 	action='store_true',
-	# 	help='Not Equal Portions shared between the Robots in the Grid (default: False)')
-	# argparser.add_argument(
-	# 	'-portions',
-	# 	default=[0.2, 0.3, 0.5],
-	# 	nargs='*',
-	# 	type=float,
-	# 	help='Portion for each Robot in the Grid (default: (0.2, 0.7, 0.1))')
-	# args = argparser.parse_args()
 
+	""" ---------------------------------- created by Alice - runs with arguments ------------------------------------"""
 	"""
+	argparser = argparse.ArgumentParser(
+		description=__doc__)
+	argparser.add_argument(
+		'-grid',
+		default=(10, 10),
+		type=int,
+		nargs=2,
+		help='Dimensions of the Grid (default: (10, 10))')
+	argparser.add_argument(
+		'-obs_pos',
+		default=[5, 6, 7],
+		nargs='*',
+		type=int,
+		help='Dimensions of the Grid (default: (10, 10))')
+	argparser.add_argument(
+		'-in_pos',
+		default=[1, 3, 9],
+		nargs='*',
+		type=int,
+		help='Initial Positions of the robots (default: (1, 3, 9))')
+	argparser.add_argument(
+		'-nep',
+		action='store_true',
+		help='Not Equal Portions shared between the Robots in the Grid (default: False)')
+	argparser.add_argument(
+		'-portions',
+		default=[0.2, 0.3, 0.5],
+		nargs='*',
+		type=float,
+		help='Portion for each Robot in the Grid (default: (0.2, 0.7, 0.1))')
+	args = argparser.parse_args()
+
+	
     rows, cols = args.grid
 
     cell = 0
@@ -397,7 +393,7 @@ if __name__ == '__main__':
     print("Portions for each Robot:", portions, "\n")
     """
 
-	""" ---------------------------------- created by emmarapt ------------------------------------------------------"""
+	""" ---------------------------------- created by emmarapt - runs with json ------------------------------------------------------"""
 
 	# Phantom 4 pro Image Sensor specs
 	HFOV = 73.4
@@ -408,24 +404,28 @@ if __name__ == '__main__':
 	SensorHeight = 8
 	FocalLength = 8.8
 
+
 	def GSD(altitude):
 		return ((2 * altitude * getTanFromDegrees(HFOV / 2)) / hRes) * 100
+
 
 	def getTanFromDegrees(degrees):
 		return math.tan(degrees * math.pi / 180)
 
+
 	def covered(altitude):
 		return 2 * altitude * getTanFromDegrees(HFOV / 2)
 
+
 	def GSDh(altitude):
-		return ((altitude * 100) * (SensorHeight/10)) / ((FocalLength/10) * ImageHeight)
+		return ((altitude * 100) * (SensorHeight / 10)) / ((FocalLength / 10) * ImageHeight)
+
 
 	def GSDw(altitude):
-		return ((altitude * 100) * (SensorWidth/10)) / ((FocalLength/10) * ImageWidth)
+		return ((altitude * 100) * (SensorWidth / 10)) / ((FocalLength / 10) * ImageWidth)
 
-	""" RUN WITH POLY"""
 
-	""" PARAMETERS """
+	""" ---------------------------------------  PARAMETERS ---------------------------------------------------------"""
 	geoCoords = []
 	geoObstacles = []
 
@@ -446,23 +446,22 @@ if __name__ == '__main__':
 				geoObstacles[i].append([j.get("lat"), j.get("long")])
 
 	altitude = data['altitude']
-	percentageOfOverlap = data['percentageOfOverlap']
+	sidelap = data['sidelap']
 
-	scanDist = float("{:.2f}".format(covered(altitude) / (1 + percentageOfOverlap / 100)))
+	scanDist = float("{:.2f}".format(covered(altitude) * (1 - sidelap / 100)))
 	print("Scanning Distance:", scanDist)
-	# print("GSD Savvas:", float("{:.2f}".format(GSD(altitude))))
+	# print("GSD:", float("{:.2f}".format(GSD(altitude)))) # same
 	print("GSD:", float("{:.2f}".format(max(GSDh(altitude), GSDw(altitude)))))
 
 	droneNo = data['droneNo']
 	portions = data['rPortions']
 	pathsStrictlyInPoly = data['pathsStrictlyInPoly']
-
+	notEqualPortions = True
 	randomInitPos = False  # If false define in WGS84 the initialPos of the drones
+
 	initial_positions = []
 	for i in data['initialPos']:
 		initial_positions.append([i.get("lat"), i.get("long")])
-
-	notEqualPortions = False
 
 	# Convert geographical to local cartesian coordinates
 	NED_Coords = ConvCoords(geoCoords, geoObstacles).polygonWGS84ToNED()
@@ -473,14 +472,13 @@ if __name__ == '__main__':
 	else:
 		obstNED = []
 
+	""" ----------------------------------------- End of parameters ------------------------------------------------ """
+
 	# Rotation and shift optimization
-
-
-
 	start = time.time()
-	optimalParameters = SimulatedAnnealing()
+	optimalParameters = SimulatedAnnealing()  # TODO: Check SimulatedAnnealing - Takes too long
 
-	# Debug for time
+	""" Debug for computational time """
 	# import cProfile
 	# cProfile.run('optimalParameters.run(cartUnrotated, obstNED, scanDist)', sort='tottime', )
 	# exit()
@@ -502,8 +500,6 @@ if __name__ == '__main__':
 	print(
 		" - Optimal theta: ", theta, "\n - Optimal shift in X axis: ", shiftX, "\n - Optimal shift in Y axis: ", shiftY,
 		"\n")
-
-
 
 	# Build grid for paths
 	NodesInPoly_var = NodesInPoly(cart, cartObst, scanDist=scanDist,
@@ -528,7 +524,7 @@ if __name__ == '__main__':
 			"\n\n !!! Not enough space to have at least minimum length paths for every drone !!!\n" + "With this configuration you can deploy " + megaNodesIn + " drones at most\n" + "    Number of drones automatically changed to " + megaNodesIn + " in order to have a solution\n" + "\n   If you are not satisfied with the solution you could try to rerun for:\n   - Larger area\n   - Smaller scanning distance\n\n")
 		droneNo = megaNodesIn
 
-	# DARP parameters (line 107 at DARPinPOLY.java)
+	# DARP parameters
 	l = len(megaNodes)
 	m = len(megaNodes[0])
 
@@ -556,10 +552,8 @@ if __name__ == '__main__':
 		exit()
 
 	# Put drones in initial positions (close to physical or random)
-
 	DARPgrid = initializeDARPGrid(randomInitPos, l, m, initial_positions, megaNodes, theta, shiftX,
 								  shiftY)
-
 
 	# // Parameters to run DARP
 	MaxIter = 80000
@@ -571,8 +565,3 @@ if __name__ == '__main__':
 	#  DARP problem = new DARP(l, m, DARPgrid, MaxIter, CCvariation, randomLevel, dcells, importance, Rportions);
 	poly = DARPinPoly(rows, cols, DARPgrid, MaxIter, CCvariation, randomLevel, dcells, importance, notEqualPortions,
 					  portions)
-
-
-
-
-

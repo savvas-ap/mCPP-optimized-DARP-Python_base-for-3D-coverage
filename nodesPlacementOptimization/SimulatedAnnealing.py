@@ -31,7 +31,7 @@ class SimulatedAnnealing(object):
 		# Decrease in temperature
 		alpha = 0.9
 		# Number of iterations of annealing before decreasing temperature
-		numIterations = 1
+		numIterations = 1  # TODO: Savvas in java has 500 iterations
 
 		# Random initial solution
 		currentSol = Solution(self.cart, self.cartObst, self.scanDist)
@@ -62,7 +62,7 @@ class SimulatedAnnealing(object):
 					currentSol = newSol
 
 			T = T * alpha  # Decreases T, cooling phase
-			# print("Change number of iteration i to i = 500")
+		# print("Change number of iteration i to i = 500")
 		print("\n ~~~ Final value of optimization index: ", self.optimizationIndexMax, " ~~~ ")
 
 
