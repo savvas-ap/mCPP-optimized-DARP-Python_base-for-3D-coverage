@@ -1,9 +1,10 @@
-﻿from helpers import MinMax
+from helpers import MinMax
 import numpy as np
 from handleGeo import InPolygon
 
 from ConnectComponent import ConnectComponent
 import math
+from numba import njit
 
 
 class NodesInPoly(object):
@@ -14,7 +15,7 @@ class NodesInPoly(object):
 		self.pathsStrictlyInPoly = pathsStrictlyInPoly
 		self.hideInfo = hideInfo
 
-		self.cartObst = cartObst
+		self.cartObst = np.array(cartObst)
 		self.shiftX = shiftX
 		self.shiftY = shiftY
 
@@ -46,53 +47,53 @@ class NodesInPoly(object):
 		yInter = self.yMax - self.yMin - (self.yNodes - 1) * self.nodeDistance
 
 		if self.pathsStrictlyInPoly:
-			self.strictlyInPoly(self.xMin, self.yMin, self.nodeDistance, self.hideInfo)
+			self.subNodes,self.megaNodes,self.megaNodesCount=self.strictlyInPoly(self.xMin, self.yMin, self.nodeDistance, self.hideInfo,self.nodeIntervalOffset,self.shiftX,self.shiftY,self.polygonCoordinates,self.checkInPolyAndObstacle,self.xNodes,self.yNodes,self.cartObst)
 		else:
 			self.betterCoverage()
+	@staticmethod
+	@njit()
+	def strictlyInPoly(xMin, yMin, nodeDistance, hideInfo,nodeIntervalOffset,shiftX,shiftY,polygonCoordinates,checkInPolyAndObstacle,xNodes,yNodes,cartObst):
 
-	def strictlyInPoly(self, xMin, yMin, nodeDistance, hideInfo):
+		megaNodesCount = 0
+		megaNodes = np.zeros((xNodes, yNodes, 3))
+		for i in range(xNodes):
+			for j in range(yNodes):
+				megaNodes[i][j][0] = xMin + i * nodeDistance + shiftX
+				megaNodes[i][j][1] = yMin + j * nodeDistance + shiftY
 
-		self.megaNodesCount = 0
-		self.megaNodes = np.zeros((self.xNodes, self.yNodes, 3))
-		for i in range(self.xNodes):
-			for j in range(self.yNodes):
-				self.megaNodes[i][j][0] = xMin + i * nodeDistance + self.shiftX
-				self.megaNodes[i][j][1] = yMin + j * nodeDistance + self.shiftY
+		subNodes = np.zeros((2 * xNodes, 2 * yNodes, 3))
+		for i in range(xNodes):
+			for j in range(yNodes):
 
-		self.subNodes = np.zeros((2 * self.xNodes, 2 * self.yNodes, 3))
-		for i in range(self.xNodes):
-			for j in range(self.yNodes):
+				subNodes[2 * i][2 * j + 1][0] = megaNodes[i][j][0] - nodeIntervalOffset
+				subNodes[2 * i][2 * j + 1][1] = megaNodes[i][j][1] + nodeIntervalOffset
 
-				self.subNodes[2 * i][2 * j + 1][0] = self.megaNodes[i][j][0] - self.nodeIntervalOffset
-				self.subNodes[2 * i][2 * j + 1][1] = self.megaNodes[i][j][1] + self.nodeIntervalOffset
+				subNodes[2 * i + 1][2 * j + 1][0] = megaNodes[i][j][0] + nodeIntervalOffset
+				subNodes[2 * i + 1][2 * j + 1][1] = megaNodes[i][j][1] + nodeIntervalOffset
 
-				self.subNodes[2 * i + 1][2 * j + 1][0] = self.megaNodes[i][j][0] + self.nodeIntervalOffset
-				self.subNodes[2 * i + 1][2 * j + 1][1] = self.megaNodes[i][j][1] + self.nodeIntervalOffset
+				subNodes[2 * i][2 * j][0] = megaNodes[i][j][0] - nodeIntervalOffset
+				subNodes[2 * i][2 * j][1] = megaNodes[i][j][1] - nodeIntervalOffset
 
-				self.subNodes[2 * i][2 * j][0] = self.megaNodes[i][j][0] - self.nodeIntervalOffset
-				self.subNodes[2 * i][2 * j][1] = self.megaNodes[i][j][1] - self.nodeIntervalOffset
+				subNodes[2 * i + 1][2 * j][0] = megaNodes[i][j][0] + nodeIntervalOffset
+				subNodes[2 * i + 1][2 * j][1] = megaNodes[i][j][1] - nodeIntervalOffset
+				if InPolygon.check([subNodes[2 * i][2 * j + 1][0], subNodes[2 * i][2 * j + 1][1]],
+								   polygonCoordinates) and InPolygon.check(
+						[subNodes[2 * i + 1][2 * j + 1][0], subNodes[2 * i + 1][2 * j + 1][1]],
+						polygonCoordinates) and InPolygon.check(
+						[subNodes[2 * i][2 * j][0], subNodes[2 * i][2 * j][1]],
+						polygonCoordinates) and InPolygon.check(
+						[subNodes[2 * i + 1][2 * j][0], subNodes[2 * i + 1][2 * j][1]],
+						polygonCoordinates):
 
-				self.subNodes[2 * i + 1][2 * j][0] = self.megaNodes[i][j][0] + self.nodeIntervalOffset
-				self.subNodes[2 * i + 1][2 * j][1] = self.megaNodes[i][j][1] - self.nodeIntervalOffset
-
-				if InPolygon.check([self.subNodes[2 * i][2 * j + 1][0], self.subNodes[2 * i][2 * j + 1][1]],
-								   self.polygonCoordinates) and InPolygon.check(
-						[self.subNodes[2 * i + 1][2 * j + 1][0], self.subNodes[2 * i + 1][2 * j + 1][1]],
-						self.polygonCoordinates) and InPolygon.check(
-						[self.subNodes[2 * i][2 * j][0], self.subNodes[2 * i][2 * j][1]],
-						self.polygonCoordinates) and InPolygon.check(
-						[self.subNodes[2 * i + 1][2 * j][0], self.subNodes[2 * i + 1][2 * j][1]],
-						self.polygonCoordinates):
-
-					self.checkInPolyAndObstacle(i, j)
+					subNodes,megaNodes,megaNodesCount=checkInPolyAndObstacle(i, j,subNodes,megaNodes,cartObst,megaNodesCount)
 
 				else:
-					self.megaNodes[i][j][2] = 1
+					megaNodes[i][j][2] = 1
 
-				self.subNodes[2 * i][2 * j + 1][2] = self.megaNodes[i][j][2]
-				self.subNodes[2 * i + 1][2 * j + 1][2] = self.megaNodes[i][j][2]
-				self.subNodes[2 * i][2 * j][2] = self.megaNodes[i][j][2]
-				self.subNodes[2 * i + 1][2 * j][2] = self.megaNodes[i][j][2]
+				subNodes[2 * i][2 * j + 1][2] = megaNodes[i][j][2]
+				subNodes[2 * i + 1][2 * j + 1][2] = megaNodes[i][j][2]
+				subNodes[2 * i][2 * j][2] = megaNodes[i][j][2]
+				subNodes[2 * i + 1][2 * j][2] = megaNodes[i][j][2]
 
 				#                // Uncomment to print all the sub-nodes
 				#                System.out.println(subNodes[2*i+1][2*j][0]+", "+subNodes[2*i][2*j][1]+" ---> "+subNodes[2*i][2*j][2])
@@ -109,8 +110,9 @@ class NodesInPoly(object):
 				#                }
 
 		if not hideInfo:
-			print("Number of mega-nodes that are used for STC: ", self.megaNodesCount)
-			print("Number of sub-nodes that will be used for trajectories: ", 4.0 * self.megaNodesCount)
+			print("Number of mega-nodes that are used for STC: ", megaNodesCount)
+			print("Number of sub-nodes that will be used for trajectories: ", 4.0 * megaNodesCount)
+		return subNodes,megaNodes,megaNodesCount
 
 	def betterCoverage(self, xMin, yMin, nodeDistance, hideInfo):
 
@@ -167,25 +169,27 @@ class NodesInPoly(object):
 				#                    System.out.println(subNodes[2*i][2*j+1][0]+", "+subNodes[2*i][2*j+1][1])
 				#                    System.out.println(subNodes[2*i+1][2*j+1][0]+", "+subNodes[2*i+1][2*j+1][1])
 				#                }
+	@staticmethod
+	@njit
+	def checkInPolyAndObstacle( i, j,subNodes,megaNodes,cartObst,megaNodesCount):
+		if len(cartObst) > 0:
+			for k in range(len(cartObst)):
+				if InPolygon.check([subNodes[2 * i][2 * j + 1][0], subNodes[2 * i][2 * j + 1][1]],
+								   cartObst[k]) or InPolygon.check(
+					[subNodes[2 * i + 1][2 * j + 1][0], subNodes[2 * i + 1][2 * j + 1][1]],
+					cartObst[k]) or InPolygon.check(
+					[subNodes[2 * i][2 * j][0], subNodes[2 * i][2 * j][1]],
+					cartObst[k]) or InPolygon.check(
+					[subNodes[2 * i + 1][2 * j][0], subNodes[2 * i + 1][2 * j][1]], cartObst[k]):
+					megaNodes[i][j][2] = 1
+				elif megaNodes[i][j][2] != 1:
+					megaNodes[i][j][2] = 0
+					megaNodesCount += 1
 
-	def checkInPolyAndObstacle(self, i, j):
-		if len(self.cartObst) > 0:
-			for k in range(len(self.cartObst)):
-				if InPolygon.check([self.subNodes[2 * i][2 * j + 1][0], self.subNodes[2 * i][2 * j + 1][1]],
-								   self.cartObst[k]) or InPolygon.check(
-					[self.subNodes[2 * i + 1][2 * j + 1][0], self.subNodes[2 * i + 1][2 * j + 1][1]],
-					self.cartObst[k]) or InPolygon.check(
-					[self.subNodes[2 * i][2 * j][0], self.subNodes[2 * i][2 * j][1]],
-					self.cartObst[k]) or InPolygon.check(
-					[self.subNodes[2 * i + 1][2 * j][0], self.subNodes[2 * i + 1][2 * j][1]], self.cartObst[k]):
-					self.megaNodes[i][j][2] = 1
-				elif self.megaNodes[i][j][2] != 1:
-					self.megaNodes[i][j][2] = 0
-					self.megaNodesCount += 1
-
-		elif self.megaNodes[i][j][2] != 1:
-			self.megaNodes[i][j][2] = 0
-			self.megaNodesCount += 1
+		elif megaNodes[i][j][2] != 1:
+			megaNodes[i][j][2] = 0
+			megaNodesCount += 1
+		return subNodes,megaNodes,megaNodesCount
 
 	def getOptimizationIndex(self):
 
@@ -210,9 +214,11 @@ class NodesInPoly(object):
 		G2G = ConnectComponent()
 
 		connectivityTest = np.zeros((self.xNodes, self.yNodes))
-		for i in range(self.xNodes):
-			for j in range(self.yNodes):
-				connectivityTest[i][j] = int(abs(self.megaNodes[i][j][2] - 1))
+		connectivityTest[:]= np.abs(self.megaNodes[:,:,2]-1)
+		connectivityTest=connectivityTest.astype(int)
+		# for i in range(self.xNodes):
+		# 	for j in range(self.yNodes):
+		# 		connectivityTest[i][j] = int(abs(self.megaNodes[i][j][2] - 1))
 
 		G2G.compactLabeling(connectivityTest, self.yNodes, self.xNodes, True)
 		if G2G.getMaxLabel() > 1:
@@ -223,14 +229,19 @@ class NodesInPoly(object):
 	def marginNormSSI(self):
 		coords = np.zeros((4 * self.megaNodesCount, 2))
 
-		c = 0
-		for i in range(2 * self.xNodes):
-			for j in range(2 * self.yNodes):
-				if self.subNodes[i][j][2] != 1:
-					coords[c][0] = self.subNodes[i][j][0]
-					coords[c][1] = self.subNodes[i][j][1]
-					c += 1
+		# c = 0
+		# for i in range(2 * self.xNodes):
+		# 	for j in range(2 * self.yNodes):
+		# 		if self.subNodes[i][j][2] != 1:
+		# 			coords[c][0] = self.subNodes[i][j][0]
+		# 			coords[c][1] = self.subNodes[i][j][1]
+		# 			c += 1
 
+		inds=np.where(self.subNodes[:,:,2].ravel()!=1)
+		a=self.subNodes[:,:,0].ravel()[inds]
+		b=self.subNodes[:,:,1].ravel()[inds]
+		coords=np.column_stack((a,b))
+		#print((coords==coords).all())
 		xBoxMax = MinMax.xMax(coords)
 		xBoxMin = MinMax.xMin(coords)
 		yBoxMax = MinMax.yMax(coords)

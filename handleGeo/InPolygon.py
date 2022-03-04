@@ -1,5 +1,6 @@
 ﻿import sys
 import numpy as np
+from numba import njit
 
 class Point(object):
 
@@ -9,16 +10,22 @@ class Point(object):
 
 
 # Returns true if the point p lies inside the polygon[] with n vertices
+@njit
 def check(point, coords):
 	n = len(coords)
-	polygon = [None for _ in range(n)]
+	polygon =np.zeros((n,2))
+	#polygon = [None for _ in range(n)]
 	for i in range(n):
-		polygon[i] = Point(coords[i][0], coords[i][1])
+		#polygon[i] = Point(coords[i][0], coords[i][1])
+		polygon[i,0] = coords[i][0]
+		polygon[i,1] = coords[i][1]
 
-	p = Point(point[0], point[1])
+	#p = Point(point[0], point[1])
+	p = np.array([point[0],point[1]])
 
 	# Create a point for line segment from p to infinite
-	extreme = Point(sys.float_info.max, p.Lon)
+	#extreme = Point(sys.float_info.max, p.Lon)
+	extreme = np.array([9999999999999,p[1]])
 
 	# Count intersections of the above line with sides of polygon
 	count = 0
@@ -46,6 +53,7 @@ def check(point, coords):
 
 
 # The function that returns true if line segment 'p1q1' and 'p2q2' intersect.
+@njit
 def doIntersect(p1, q1, p2, q2):
 	# Find the four orientations needed for general and special cases
 	o1 = orientation(p1, q1, p2)
@@ -76,20 +84,21 @@ def doIntersect(p1, q1, p2, q2):
 
 	return False  # Doesn't fall in any of the above cases
 
-
+@njit
 def orientation(p, q, r):
 
-	val = (q.Lon - p.Lon) * (r.Lat - q.Lat) - (q.Lat - p.Lat) * (r.Lon - q.Lon)
+	#val = (q.Lon - p.Lon) * (r.Lat - q.Lat) - (q.Lat - p.Lat) * (r.Lon - q.Lon)
+	val = (q[1] - p[1]) * (r[0] - q[0]) - (q[0] - p[0]) * (r[1] - q[1])
 	if val == 0.0:
 		return 0  # colinear
 	return 1 if (val > 0.0) else 2  # clock or counterclock wise
 
 	# Given three colinear points p, q, r, the function checks if point q lies on line segment 'pr'
 
-
+@njit
 def onSegment(p, q, r):
 
-	if q.Lat <= max(p.Lat, r.Lat) and q.Lat >= min(p.Lat, r.Lat) and q.Lon <= max(p.Lon, r.Lon) and q.Lon >= min(p.Lon,
-																												 r.Lon):
-		return True
+	if q[0] <= max(p[0], r[0]) and q[0] >= min(p[0], r[0]) and q[1] <= max(p[1], r[1]) and q[1] >= min(p[1],
+																												 r[1]):
+		return 1
 	return False
