@@ -1,6 +1,7 @@
 import sys
+from numba import njit
 
-
+@njit
 def indMaxNodeMinArea(nodesIn, area):
 	if len(nodesIn) != len(area) or len(nodesIn) == 0 or len(area) == 0:
 		return -1  # null/empty or unequal length of matrices
@@ -19,7 +20,7 @@ def indMaxNodeMinArea(nodesIn, area):
 
 	return returnIND
 
-
+@njit
 def indMax(array):
 	if array is None or len(array) == 0:
 		return -1
@@ -31,7 +32,7 @@ def indMax(array):
 
 	return largest
 
-
+@njit
 def indMin(array):
 	if array is None or len(array) == 0:
 		return -1
@@ -43,7 +44,7 @@ def indMin(array):
 
 	return smallest
 
-
+@njit
 def xMax(polygonCoordinates):
 	l = len(polygonCoordinates)
 	xMax = -sys.maxsize
@@ -54,7 +55,7 @@ def xMax(polygonCoordinates):
 
 	return xMax
 
-
+@njit
 def yMax(polygonCoordinates):
 	l = len(polygonCoordinates)
 	yMax = -sys.maxsize
@@ -65,7 +66,7 @@ def yMax(polygonCoordinates):
 
 	return yMax
 
-
+@njit
 def xMin(polygonCoordinates):
 	l = len(polygonCoordinates)
 	xMix = sys.maxsize
@@ -76,7 +77,7 @@ def xMin(polygonCoordinates):
 
 	return xMix
 
-
+@njit
 def yMin(polygonCoordinates):
 	l = len(polygonCoordinates)
 	yMix = sys.maxsize
@@ -86,3 +87,4 @@ def yMin(polygonCoordinates):
 			yMix = polygonCoordinates[i][1]
 
 	return yMix
+
