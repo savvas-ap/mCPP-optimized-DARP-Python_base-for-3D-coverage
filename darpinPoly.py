@@ -479,9 +479,9 @@ if __name__ == '__main__':
 	optimalParameters = SimulatedAnnealing()  # TODO: Check SimulatedAnnealing - Takes too long
 
 	""" Debug for computational time """
-	# import cProfile
-	# cProfile.run('optimalParameters.run(cartUnrotated, obstNED, scanDist)', sort='tottime', )
-	# exit()
+	#import cProfile
+	#cProfile.run('optimalParameters.run(cartUnrotated, obstNED, scanDist)', sort='tottime', )
+	#exit()
 
 	optimalParameters.run(cartUnrotated, obstNED, scanDist)
 	rotate = Rotate()
@@ -532,20 +532,23 @@ if __name__ == '__main__':
         1 stands for Obstacle
         2 stands for Drone
     """
-	DARPgrid = np.zeros((l, m))
-	for i in range(l):
-		for j in range(m):
-			DARPgrid[i][j] = int(megaNodes[i][j][2])
+	# DARPgrid = np.zeros((l, m))
+	# for i in range(l):
+	# 	for j in range(m):
+	# 		DARPgrid[i][j] = int(megaNodes[i][j][2])
+	DARPgrid=megaNodes[:,:,2].astype(int)
+
 
 	rows = l
 	cols = m
 
 	# Check for grid connectivity (?)
 	G2G = ConnectComponent()
-	connectivityTest = np.zeros((l, m))
-	for i in range(l):
-		for j in range(m):
-			connectivityTest[i][j] = abs(DARPgrid[i][j] - 1)
+	#connectivityTest = np.zeros((l, m))
+	#for i in range(l):
+		#for j in range(m):
+			#connectivityTest[i][j] = abs(DARPgrid[i][j] - 1)
+	connectivityTest=np.abs(DARPgrid-1)
 	G2G.compactLabeling(connectivityTest, m, l, True)
 	if G2G.getMaxLabel() > 1:
 		print("\n\n !!! The environment grid MUST not have unreachable and/or closed shape regions !!! \n\n")

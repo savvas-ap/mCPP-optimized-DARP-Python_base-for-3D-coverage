@@ -2,7 +2,7 @@ import copy
 import math
 import numpy as np
 import sys
-
+from numba import njit
 # *
 # * Use row-by-row labeling algorithm to label connected components
 # * The algorithm makes two passes over the image: one pass to record
@@ -26,13 +26,15 @@ class ConnectComponent(object):
 		self.rows = xNodes
 		self.cols = yNodes
 		# label first
-		label = self.labeling(image, xNodes, yNodes, zeroAsBg)
+		label, self.next_label = self.labeling(image, xNodes, yNodes, zeroAsBg,self.MAX_LABELS,self.uf_union,self.uf_find)
 		stat = [0 for _ in range(self.next_label + 1)]
-		for i in range(len(image)):
+		#stat[label]+=1
+		#for i in range(len(image)):
 			# if (label[i]>next_label)
 			# System.err.println("bigger label than next_label found!")
-			stat[label[i]] += 1
-
+			#stat[label[i]] += 1
+		y = np.bincount(label)
+		stat+=y
 		stat[0] = 0  # label 0 will be mapped to 0
 		# whether 0 is background or not
 		j = 1
@@ -43,24 +45,26 @@ class ConnectComponent(object):
 
 		self.next_label = j - 1
 		locIDX = 0
-		for i in range(self.rows):
-			for ii in range(self.cols):
-				label[locIDX] = stat[label[locIDX]]
-				self.label2d[i][ii] = label[locIDX]
-				locIDX += 1
+		# for i in range(self.rows):
+		# 	for ii in range(self.cols):
+		# 		label[locIDX] = stat[label[locIDX]]
+		# 		self.label2d[i][ii] = label[locIDX]
+		# 		locIDX += 1
 
 
-		return self.label2d
+		# return self.label2d
+		label=stat[np.array(label).astype(int)]
+		self.label2d=label.reshape(self.rows,self.cols)
 
 	def TransformImage2Dto1D(self, a, xNodes, yNodes):
-		ret = [0 for _ in range(xNodes * yNodes)]
-		k = 0
-		for i in range(xNodes):
-			for j in range(yNodes):
-				ret[k] = a[i][j]
-				k += 1
+		#ret = [0 for _ in range(xNodes * yNodes)]
+		#k = 0
+		#for i in range(xNodes):
+			#for j in range(yNodes):
+				#ret[k] = a[i][j]
+				#k += 1
 
-		return ret
+		return a.ravel()
 
 	#    *
 	#     * return the max label in the labeling process.
@@ -79,12 +83,14 @@ class ConnectComponent(object):
 	#     * @param d dimension of the data
 	#     * @param zeroAsBg label 0 is treated as background, so be ignored
 	#
-	def labeling(self, image, xNodes, yNodes, zeroAsBg):
+	@staticmethod
+	@njit
+	def labeling(image, xNodes, yNodes, zeroAsBg,MAX_LABELS,uf_union,uf_find):
 		w = yNodes
 		h = xNodes
 		rst = [0 for _ in range(w * h)]
-		parent = [0 for _ in range(self.MAX_LABELS)]
-		labels = [0 for _ in range(self.MAX_LABELS)]
+		parent = [0 for _ in range(MAX_LABELS)]
+		labels = [0 for _ in range(MAX_LABELS)]
 		# region label starts from 1
 		# this is required as union-find data structure
 		next_region = 1
@@ -117,31 +123,32 @@ class ConnectComponent(object):
 				rst[y * w + x] = k
 				# if connected, but with different label, then do union
 				if x > 0 and image[y * w + x - 1] == image[y * w + x] and rst[y * w + x - 1] != k:
-					self.uf_union(k, rst[y * w + x - 1], parent)
+					uf_union(k, rst[y * w + x - 1], parent)
 				if y > 0 and image[(y - 1) * w + x] == image[y * w + x] and rst[(y - 1) * w + x] != k:
-					self.uf_union(k, rst[(y - 1) * w + x], parent)
+					uf_union(k, rst[(y - 1) * w + x], parent)
 
 
 		# Begin the second pass.  Assign the new labels
 		# if 0 is reserved for background, then the first available label is 1
-		self.next_label = 1
+		next_label = 1
 		for i in range(w*h):
 			if image[i] != 0 or not zeroAsBg:
-				rst[i] = self.uf_find(rst[i], parent, labels)
+				rst[i] , next_label = uf_find(rst[i], parent, labels,next_label)
 				# The labels are from 1, if label 0 should be considered, then
 				# all the label should minus 1
 				if not zeroAsBg:
 					rst[i] -= 1
 
-		self.next_label -= 1  # next_label records the max label
+		next_label -= 1  # next_label records the max label
 		if not zeroAsBg:
-			self.next_label -= 1
+			next_label -= 1
 
 		# System.out.println(next_label+" regions")
 
-		return rst
-
-	def uf_union(self, x, y, parent):
+		return rst ,next_label
+	@staticmethod
+	@njit
+	def uf_union( x, y, parent):
 		while parent[x] > 0:
 			x = parent[x]
 		while parent[y] > 0:
@@ -158,16 +165,18 @@ class ConnectComponent(object):
 	#     * [Effects]
 	#     *   label array records the new label for every root
 	#
-	def uf_find(self, x, parent, label):
+	@staticmethod
+	@njit
+	def uf_find( x, parent, label,next_label):
 
 		while parent[x] > 0:
 			x = parent[x]
 		if label[x] == 0:
 			# JAVA TO PYTHON CONVERTER WARNING: An assignment within expression was extracted from the following statement:
 			# ORIGINAL LINE: label[x] = next_label++;
-			label[x] = self.next_label
-			self.next_label += 1
-		return label[x]
+			label[x] = next_label
+			next_label += 1
+		return label[x],next_label
 
 	def constructBinaryImages(self, robotsLabel):
 
