@@ -14,10 +14,11 @@ from nodesPlacementOptimization.SimulatedAnnealing import SimulatedAnnealing
 from nodesPlacementOptimization.Rotate import Rotate
 from ConnectComponent import ConnectComponent
 from optuna.structs import TrialPruned
-
+from visualizeNEDPaths.visualizeNEDPaths import PlotNEDPaths
 from handleGeo.GridPathsToNED import GridPathsToNED
 
 from parameters import *
+
 
 class optimize():
     def __init__(self, rows, cols, MaxIter, CCvariation, randomLevel, dcells, importance, nep, portions, obstacles_positions, vis, num_drones):
@@ -361,7 +362,7 @@ if __name__ == '__main__':
     DARPgrid = megaNodes[:, :, 2].astype(int)
     print(DARPgrid)
 
-    """ add on to work with Aliki's DARP"""
+    """ ADDON for DARP_initial_positions module """
     grid = np.arange(0, l*m).reshape(l, m)
     print(grid)
     # obs_pos_to_grid = [(ix, iy) for ix, row in enumerate(DARPgrid) for iy, i in enumerate(row) if i == 1]  # find obstacles position into the grid
@@ -395,39 +396,21 @@ if __name__ == '__main__':
     dcells = 2
     importance = False
 
-    #  DARP problem = new DARP(l, m, DARPgrid, MaxIter, CCvariation, randomLevel, dcells, importance, Rportions);
 
-    """
-    optimization_instance = optimize(rows, cols, MaxIter, CCvariation, randomLevel, dcells, importance, notEqualPortions,
-                                     portions, ob_positions, False, droneNo)
-    optimization_instance.optimize()
-    #DARPinPoly = optimization_instance.best_trial
-
-    initial_positions = optimization_instance.best_trial.darp_instance.initial_positions  # NED coordinates
-    paths = optimization_instance.best_trial.best_case.paths  # grid based
-    """
-
-    # poly = DARPinPoly(rows, cols, DARPgrid, MaxIter, CCvariation, randomLevel, dcells, importance, notEqualPortions,
-    #                   portions)
-
-    """ WaypointsNED are in the form of WaypointsNED[DroneNo][0]"""
-    # WaypointsNED = poly.getWaypointsNED()
-
+    # Optuna optimization
     optimization = optimize(rows, cols, MaxIter, CCvariation, randomLevel, dcells, importance, notEqualPortions, portions,
                             obs_pos, False, droneNo)
 
-
-    # optimization = optimize(rows, cols, MaxIter, CCvariation, randomLevel, dcells, importance, args.nep, portions, args.obs_pos, args.vis, num_drones)
     optimization.optimize()
 
     WGS84data = GridPathsToNED(optimization, droneNo, subNodes, rotate)
     init_posNED = WGS84data.init_posGRIDToNED()
+    """ WaypointsNED are in the form of WaypointsNED[DroneNo][0]"""
     WaypointsNED = WGS84data.getWaypointsNED()
-    #print("Initial positions", init_posNED)
-    #print("Waypoints", WaypointsNED)
+    # print("Initial positions", init_posNED)
+    # print("Waypoints", WaypointsNED)
 
-
-
+    PlotNEDPaths(cartUnrotated, obstNED, droneNo, WaypointsNED, init_posNED).plot()
 
     """
 ########################################################################################################################
@@ -441,14 +424,18 @@ if __name__ == '__main__':
     client = airsim.MultirotorClient()
     client.confirmConnection()
 
+    # enable Drone1 - default drone when opening AirSim
+    client.enableApiControl(True, "Drone1")
+    client.armDisarm(True, "Drone1")
+
     # add the corresponding drones
-    for i in range(droneNo):
-        done = client.simAddVehicle(vehicle_name="Drone{}".format(i), vehicle_type="simpleflight",
+    for i in range(droneNo - 1):
+        done = client.simAddVehicle(vehicle_name="Drone{}".format(i + 2), vehicle_type="simpleflight",
                              pose=airsim.Pose(airsim.Vector3r(1 + i, 0, 0),
                        airsim.Quaternionr(0, 0, 0, 0)))
 
-        client.enableApiControl(True, "Drone{}".format(i))
-        client.armDisarm(True, "Drone{}".format(i))
+        client.enableApiControl(True, "Drone{}".format(i + 2))
+        client.armDisarm(True, "Drone{}".format(i + 2))
 
     z = - altitude
     # store waypoints to list
@@ -470,7 +457,6 @@ if __name__ == '__main__':
     # For Drone1
     """ Press T for path visualization"""
     client.simPlotPoints(points=init_pos_drone, size=50, is_persistent=True)
-
     client.simPlotLineStrip(points=path_drone[0], color_rgba=[1.0, 2.0, 0, 0], thickness=30, is_persistent=True)
     client.simPlotLineStrip(points=path_drone[1], color_rgba=[1.0, -1.0, 1, 1], thickness=30, is_persistent=True)
     client.simPlotLineStrip(points=path_drone[2], color_rgba=[1, 0, 0, 1], thickness=30, is_persistent=True)
@@ -481,25 +467,25 @@ if __name__ == '__main__':
 
     airsim.wait_key('Press any key to takeoff')
     for i in range(droneNo):
-        f1 = client.takeoffAsync(vehicle_name="Drone{}".format(i)).join()
+        f1 = client.takeoffAsync(vehicle_name="Drone{}".format(i + 1)).join()
 
     print("make sure we are hovering at {} meters...".format(-z))
     for i in range(droneNo):
-        hovering = client.moveToZAsync(z, 5, vehicle_name='Drone{}'.format(i)).join()
+        hovering = client.moveToZAsync(z, 5, vehicle_name='Drone{}'.format(i + 1)).join()
 
     # send missions to drones
     for i in range(droneNo):
         mission = client.moveOnPathAsync(path_drone[i], 3, 500, airsim.DrivetrainType.ForwardOnly,
-                                         airsim.YawMode(False, 0), 3 + 3 / 2, vehicle_name='Drone{}'.format(i))
+                                         airsim.YawMode(False, 0), 3 + 3 / 2, vehicle_name='Drone{}'.format(i + 1))
 
     # END
     airsim.wait_key('Press any key to reset to original state')
     for i in range(droneNo):
-        client.armDisarm(False, "Drone{}".format(i))
+        client.armDisarm(False, "Drone{}".format(i + 1))
         client.reset()
 
         # that's enough fun for now. let's quit cleanly
-        client.enableApiControl(False, "Drone{}".format(i))
+        client.enableApiControl(False, "Drone{}".format(i + 1))
 
 
 
