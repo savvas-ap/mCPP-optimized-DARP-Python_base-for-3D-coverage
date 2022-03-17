@@ -21,13 +21,6 @@
   <component name="ChangeListManager">
     <list default="true" id="3996e224-6c7f-4567-948a-1e6251aa8e44" name="Default Changelist" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/PathVisualization/PathVisualization.py" beforeDir="false" afterPath="$PROJECT_DIR$/PathVisualization/PathVisualization.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/darpinPoly.py" beforeDir="false" afterPath="$PROJECT_DIR$/darpinPoly.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/inputVariables_choosepath.json" beforeDir="false" afterPath="$PROJECT_DIR$/inputVariables_choosepath.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/nodesPlacementOptimization/SimulatedAnnealing.py" beforeDir="false" afterPath="$PROJECT_DIR$/nodesPlacementOptimization/SimulatedAnnealing.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/pathFollowinginGeo1.gpx" beforeDir="false" afterPath="$PROJECT_DIR$/pathFollowinginGeo1.gpx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/pathFollowinginGeo2.gpx" beforeDir="false" afterPath="$PROJECT_DIR$/pathFollowinginGeo2.gpx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/pathFollowinginGeo3.gpx" beforeDir="false" afterPath="$PROJECT_DIR$/pathFollowinginGeo3.gpx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -170,22 +163,22 @@
     <option name="oldMeFiltersMigrated" value="true" />
   </component>
   <component name="WindowStateProjectService">
-    <state width="1515" height="465" key="GridCell.Tab.0.bottom" timestamp="1644488811176">
+    <state width="1515" height="464" key="GridCell.Tab.0.bottom" timestamp="1644490036507">
       <screen x="0" y="0" width="1536" height="824" />
     </state>
-    <state width="1515" height="465" key="GridCell.Tab.0.bottom/0.0.1536.824@0.0.1536.824" timestamp="1644488811176" />
-    <state width="1515" height="465" key="GridCell.Tab.0.center" timestamp="1644488811176">
+    <state width="1515" height="464" key="GridCell.Tab.0.bottom/0.0.1536.824@0.0.1536.824" timestamp="1644490036507" />
+    <state width="1515" height="464" key="GridCell.Tab.0.center" timestamp="1644490036507">
       <screen x="0" y="0" width="1536" height="824" />
     </state>
-    <state width="1515" height="465" key="GridCell.Tab.0.center/0.0.1536.824@0.0.1536.824" timestamp="1644488811176" />
-    <state width="1515" height="465" key="GridCell.Tab.0.left" timestamp="1644488811176">
+    <state width="1515" height="464" key="GridCell.Tab.0.center/0.0.1536.824@0.0.1536.824" timestamp="1644490036507" />
+    <state width="1515" height="464" key="GridCell.Tab.0.left" timestamp="1644490036507">
       <screen x="0" y="0" width="1536" height="824" />
     </state>
-    <state width="1515" height="465" key="GridCell.Tab.0.left/0.0.1536.824@0.0.1536.824" timestamp="1644488811176" />
-    <state width="1515" height="465" key="GridCell.Tab.0.right" timestamp="1644488811176">
+    <state width="1515" height="464" key="GridCell.Tab.0.left/0.0.1536.824@0.0.1536.824" timestamp="1644490036507" />
+    <state width="1515" height="464" key="GridCell.Tab.0.right" timestamp="1644490036507">
       <screen x="0" y="0" width="1536" height="824" />
     </state>
-    <state width="1515" height="465" key="GridCell.Tab.0.right/0.0.1536.824@0.0.1536.824" timestamp="1644488811176" />
+    <state width="1515" height="464" key="GridCell.Tab.0.right/0.0.1536.824@0.0.1536.824" timestamp="1644490036507" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>

@@ -26,6 +26,7 @@ class ConvCoords(object):
         self.obstaclesNED = [[] for _ in range(len(self.geoObstacles))]
 
         self.reference = WGS84_class(math.radians(self.geoCoords[0][0]), math.radians(self.geoCoords[0][1]), 0)
+        #self.reference = WGS84_class(0, 0, 0)
 
     def polygonWGS84ToNED(self):
         self.polygonWGS84 = self.geoCoords
