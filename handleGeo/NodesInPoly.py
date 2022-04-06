@@ -183,7 +183,7 @@ class NodesInPoly(object):
     @staticmethod
     @njit
     def checkInPolyAndObstacle(i, j, subNodes, megaNodes, cartObst, megaNodesCount):
-        if len(cartObst) > 0:
+        if len(cartObst) > 0:  # TODO: FIX numba error
             for k in range(len(cartObst)):
                 if InPolygon.check([subNodes[2 * i][2 * j + 1][0], subNodes[2 * i][2 * j + 1][1]],
                                    cartObst[k]) or InPolygon.check(
