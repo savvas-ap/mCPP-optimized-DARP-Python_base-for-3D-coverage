@@ -41,6 +41,7 @@
     ]
   ],
   "pathsStrictlyInPoly": true,
+  "optimal_init_pos": true,
   "initialPos":
   [
     {
