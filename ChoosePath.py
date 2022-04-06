@@ -1,5 +1,5 @@
 """
-                                    Single-Multi UAV Coverage Mission Planning
+                                        Single-Multi UAV Coverage Mission Planning
 """
 
 import math
@@ -288,7 +288,7 @@ if __name__ == '__main__':
     droneNo = data['droneNo']
     portions = data['rPortions']
     pathsStrictlyInPoly = data['pathsStrictlyInPoly']
-    optimal_init_pos = data['optimal_init_pos']
+    optimal_init_pos = data['OptimalInitPos']
 
     randomInitPos = False  # If false define in WGS84 the initialPos of the drones
     notEqualPortions = True
@@ -458,78 +458,78 @@ if __name__ == '__main__':
 
         file_WPs.write('\n')
 
-#     """
-# ########################################################################################################################
-#     ----------------------------------------------  AirSim -------------------------------------------------------------
-# ########################################################################################################################
-#     """
-#     # connect to the AirSim simulator
-#     import airsim
-#
-#     # connect to Drone client
-#     client = airsim.MultirotorClient()
-#     client.confirmConnection()
-#
-#     # enable Drone1 - default drone when opening AirSim
-#     client.enableApiControl(True, "Drone1")
-#     client.armDisarm(True, "Drone1")
-#
-#     # add the corresponding drones
-#     for i in range(droneNo - 1):
-#         done = client.simAddVehicle(vehicle_name="Drone{}".format(i + 2), vehicle_type="simpleflight",
-#                              pose=airsim.Pose(airsim.Vector3r(1 + i, 0, 0),
-#                        airsim.Quaternionr(0, 0, 0, 0)))
-#
-#         client.enableApiControl(True, "Drone{}".format(i + 2))
-#         client.armDisarm(True, "Drone{}".format(i + 2))
-#
-#     z = - altitude
-#     # store waypoints to list
-#     path_drone = [[] for _ in range(droneNo)]
-#     init_pos_drone = []
-#
-#
-#
-#     # ------------------ Read path from mCPP ---------------------------------------------------------------------------
-#
-#     for i in range(droneNo):
-#         init_pos_drone.append(airsim.Vector3r(init_posNED[i][0], init_posNED[i][1], -altitude))
-#         for j in range(len(WaypointsNED[i][0])):
-#             # path_No1.append(airsim.Vector3r(WaypointsNED[0][0][i][0] - 120, WaypointsNED[0][0][i][1] - 70, z))
-#             path_drone[i].append(airsim.Vector3r(WaypointsNED[i][0][j][0], WaypointsNED[i][0][j][1], z))
-#
-#
-#     # # Visualize waypoints
-#     # For Drone1
-#     """ Press T for path visualization"""
-#     client.simPlotPoints(points=init_pos_drone, size=50, is_persistent=True)
-#     client.simPlotLineStrip(points=path_drone[0], color_rgba=[1.0, 2.0, 0, 0], thickness=30, is_persistent=True)
-#     client.simPlotLineStrip(points=path_drone[1], color_rgba=[1.0, -1.0, 1, 1], thickness=30, is_persistent=True)
-#     client.simPlotLineStrip(points=path_drone[2], color_rgba=[1, 0, 0, 1], thickness=30, is_persistent=True)
-#     # for i in range(droneNo):
-#     #     print(i)
-#     #     client.simPlotLineStrip(points=path_drone[i], color_rgba=[1.0, i - 2.0, i - 0, i], thickness=30, is_persistent=True)
-#
-#
-#     airsim.wait_key('Press any key to takeoff')
-#     for i in range(droneNo):
-#         f1 = client.takeoffAsync(vehicle_name="Drone{}".format(i + 1)).join()
-#
-#     print("make sure we are hovering at {} meters...".format(-z))
-#     for i in range(droneNo):
-#         hovering = client.moveToZAsync(z, 5, vehicle_name='Drone{}'.format(i + 1)).join()
-#
-#     # send missions to drones
-#     for i in range(droneNo):
-#         mission = client.moveOnPathAsync(path_drone[i], 3, 500, airsim.DrivetrainType.ForwardOnly,
-#                                          airsim.YawMode(False, 0), 3 + 3 / 2, vehicle_name='Drone{}'.format(i + 1))
-#
-#     # END
-#     airsim.wait_key('Press any key to reset to original state')
-#     for i in range(droneNo):
-#         client.armDisarm(False, "Drone{}".format(i + 1))
-#         client.reset()
-#
-#         # that's enough fun for now. let's quit cleanly
-#         client.enableApiControl(False, "Drone{}".format(i + 1))
+    """
+########################################################################################################################
+    ----------------------------------------------  AirSim -------------------------------------------------------------
+########################################################################################################################
+    """
+    # connect to the AirSim simulator
+    import airsim
+
+    # connect to Drone client
+    client = airsim.MultirotorClient()
+    client.confirmConnection()
+
+    # enable Drone1 - default drone when opening AirSim
+    client.enableApiControl(True, "Drone1")
+    client.armDisarm(True, "Drone1")
+
+    # add the corresponding drones
+    for i in range(droneNo - 1):
+        done = client.simAddVehicle(vehicle_name="Drone{}".format(i + 2), vehicle_type="simpleflight",
+                             pose=airsim.Pose(airsim.Vector3r(1 + i, 0, 0),
+                       airsim.Quaternionr(0, 0, 0, 0)))
+
+        client.enableApiControl(True, "Drone{}".format(i + 2))
+        client.armDisarm(True, "Drone{}".format(i + 2))
+
+    z = - altitude
+    # store waypoints to list
+    path_drone = [[] for _ in range(droneNo)]
+    init_pos_drone = []
+
+
+
+    # ------------------ Read path from mCPP ---------------------------------------------------------------------------
+
+    for i in range(droneNo):
+        init_pos_drone.append(airsim.Vector3r(init_posNED[i][0], init_posNED[i][1], -altitude))
+        for j in range(len(WaypointsNED[i][0])):
+            # path_No1.append(airsim.Vector3r(WaypointsNED[0][0][i][0] - 120, WaypointsNED[0][0][i][1] - 70, z))
+            path_drone[i].append(airsim.Vector3r(WaypointsNED[i][0][j][0], WaypointsNED[i][0][j][1], z))
+
+
+    # # Visualize waypoints
+    # For Drone1
+    """ Press T for path visualization"""
+    client.simPlotPoints(points=init_pos_drone, size=50, is_persistent=True)
+    client.simPlotLineStrip(points=path_drone[0], color_rgba=[1.0, 2.0, 0, 0], thickness=30, is_persistent=True)
+    client.simPlotLineStrip(points=path_drone[1], color_rgba=[1.0, -1.0, 1, 1], thickness=30, is_persistent=True)
+    client.simPlotLineStrip(points=path_drone[2], color_rgba=[1, 0, 0, 1], thickness=30, is_persistent=True)
+    # for i in range(droneNo):
+    #     print(i)
+    #     client.simPlotLineStrip(points=path_drone[i], color_rgba=[1.0, i - 2.0, i - 0, i], thickness=30, is_persistent=True)
+
+
+    airsim.wait_key('Press any key to takeoff')
+    for i in range(droneNo):
+        f1 = client.takeoffAsync(vehicle_name="Drone{}".format(i + 1)).join()
+
+    print("make sure we are hovering at {} meters...".format(-z))
+    for i in range(droneNo):
+        hovering = client.moveToZAsync(z, 5, vehicle_name='Drone{}'.format(i + 1)).join()
+
+    # send missions to drones
+    for i in range(droneNo):
+        mission = client.moveOnPathAsync(path_drone[i], 3, 500, airsim.DrivetrainType.ForwardOnly,
+                                         airsim.YawMode(False, 0), 3 + 3 / 2, vehicle_name='Drone{}'.format(i + 1))
+
+    # END
+    airsim.wait_key('Press any key to reset to original state')
+    for i in range(droneNo):
+        client.armDisarm(False, "Drone{}".format(i + 1))
+        client.reset()
+
+        # that's enough fun for now. let's quit cleanly
+        client.enableApiControl(False, "Drone{}".format(i + 1))
 
