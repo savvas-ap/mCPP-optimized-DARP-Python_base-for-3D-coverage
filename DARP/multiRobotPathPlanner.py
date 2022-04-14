@@ -11,8 +11,6 @@ from DARP.turns import turns
 from PIL import Image
 import time
 
-
-
 def get_area_map(path, area=0, obs=-1):
     """
     Creates an array from a given png-image(path).
@@ -27,7 +25,6 @@ def get_area_map(path, area=0, obs=-1):
     le_map[ma] = area
     le_map[~ma] = obs
     return le_map
-
 
 def get_area_indices(area, value, inv=False, obstacle=-1):
     """
@@ -59,18 +56,18 @@ def get_area_indices(area, value, inv=False, obstacle=-1):
 
 class MultiRobotPathPlanner(DARP):
     def __init__(self, nx, ny, notEqualPortions, initial_positions, portions,
-                 obs_pos, visualization, MaxIter=80000, CCvariation=0.01,
+                 obs_pos, visualization, DarpGrid, MaxIter=80000, CCvariation=0.01,
                  randomLevel=0.0001, dcells=2, importance=False):
 
         start_time = time.time()
         # Initialize DARP
-        self.darp_instance = DARP(nx, ny, notEqualPortions, initial_positions, portions, obs_pos, visualization,
+        self.darp_instance = DARP(nx, ny, notEqualPortions, initial_positions, portions, obs_pos, visualization, DarpGrid,
                                   MaxIter=MaxIter, CCvariation=CCvariation,
                                   randomLevel=randomLevel, dcells=dcells,
                                   importance=importance)
 
         # Divide areas based on robots initial positions
-        self.DARP_success, self.iterations = self.darp_instance.divideRegions()
+        self.DARP_success , self.iterations = self.darp_instance.divideRegions()
 
         # Check if solution was found
         if not self.DARP_success:
@@ -81,21 +78,16 @@ class MultiRobotPathPlanner(DARP):
             AllRealPaths_dict = {}
             subCellsAssignment_dict = {}
             for mode in range(4):
-                MSTs = self.calculateMSTs(self.darp_instance.BinaryRobotRegions, self.darp_instance.droneNo,
-                                          self.darp_instance.rows, self.darp_instance.cols, mode)
+                MSTs = self.calculateMSTs(self.darp_instance.BinaryRobotRegions, self.darp_instance.droneNo, self.darp_instance.rows, self.darp_instance.cols, mode)
                 AllRealPaths = []
                 for r in range(self.darp_instance.droneNo):
                     ct = CalculateTrajectories(self.darp_instance.rows, self.darp_instance.cols, MSTs[r])
-                    ct.initializeGraph(
-                        self.CalcRealBinaryReg(self.darp_instance.BinaryRobotRegions[r], self.darp_instance.rows,
-                                               self.darp_instance.cols), True)
+                    ct.initializeGraph(self.CalcRealBinaryReg(self.darp_instance.BinaryRobotRegions[r], self.darp_instance.rows, self.darp_instance.cols), True)
                     ct.RemoveTheAppropriateEdges()
-                    ct.CalculatePathsSequence(
-                        4 * self.darp_instance.initial_positions[r][0] * self.darp_instance.cols + 2 *
-                        self.darp_instance.initial_positions[r][1])
+                    ct.CalculatePathsSequence(4 * self.darp_instance.initial_positions[r][0] * self.darp_instance.cols + 2 * self.darp_instance.initial_positions[r][1])
                     AllRealPaths.append(ct.PathSequence)
 
-                self.TypesOfLines = np.zeros((self.darp_instance.rows * 2, self.darp_instance.cols * 2, 2))
+                self.TypesOfLines = np.zeros((self.darp_instance.rows*2, self.darp_instance.cols*2, 2))
                 for r in range(self.darp_instance.droneNo):
                     flag = False
                     for connection in AllRealPaths[r]:
@@ -136,12 +128,7 @@ class MultiRobotPathPlanner(DARP):
                                 self.TypesOfLines[connection[0]][connection[1]][indxadd1] = 4
                                 self.TypesOfLines[connection[2]][connection[3]][indxadd2] = 1
 
-                # # // Clockwise path
-                # for i in range(len(self.TypesOfLines)):
-                #     for j in range(len(self.TypesOfLines[0])):
-                #         subNodes[i][j][2] = self.TypesOfLines[i][j][0]
-
-                subCellsAssignment = np.zeros((2 * self.darp_instance.rows, 2 * self.darp_instance.cols))
+                subCellsAssignment = np.zeros((2*self.darp_instance.rows, 2*self.darp_instance.cols))
                 for i in range(self.darp_instance.rows):
                     for j in range(self.darp_instance.cols):
                         subCellsAssignment[2 * i][2 * j] = self.darp_instance.A[i][j]
@@ -154,52 +141,20 @@ class MultiRobotPathPlanner(DARP):
                 drone_turns.find_avg_and_std()
                 self.mode_to_drone_turns.append(drone_turns)
 
-                # for k in range(droneNo):
-                #     iWaypoints = []
-                #     xInit = 2 * self.init_robot_pos[k][0]
-                #     yInit = 2 * self.init_robot_pos[k][1]
-                #
-                #     i = xInit
-                #     j = yInit
-                #
-                #     iWaypoints.append([subNodes[xInit][yInit][0], subNodes[xInit][yInit][1]])
-                #     condition = True
-                #     while condition:
-                #
-                #         prevState = subNodes[i][j][2]
-                #
-                #         if subNodes[i][j][2] == 1.0:
-                #             i -= 1
-                #         elif subNodes[i][j][2] == 2.0:
-                #             j -= 1
-                #         elif subNodes[i][j][2] == 3.0:
-                #             j += 1
-                #         elif subNodes[i][j][2] == 4.0:
-                #             i += 1
-                #
-                #         if prevState != subNodes[i][j][2] or (
-                #                 subNodes[i][j][0] == iWaypoints[0][0] and subNodes[i][j][1] == iWaypoints[0][1]):
-                #             iWaypoints.append([subNodes[i][j][0], subNodes[i][j][1]])
-                #
-                #         condition = not (i == xInit and j == yInit)
-                #     WP = rotate.rotateBackWaypoints(iWaypoints)
-                #
-                #     # WP.append(iWaypoints)
-                #     allDirectionsWaypoints[k][mode].append(WP)
-
                 AllRealPaths_dict[mode] = AllRealPaths
                 subCellsAssignment_dict[mode] = subCellsAssignment
+
 
             # Find mode with the smaller number of turns
             averge_turns = [x.avg for x in self.mode_to_drone_turns]
             self.min_mode = averge_turns.index(min(averge_turns))
-
+            
             # Retrieve number of cells per robot for the configuration with the smaller number of turns
             min_mode_num_paths = [len(x) for x in AllRealPaths_dict[self.min_mode]]
             min_mode_returnPaths = AllRealPaths_dict[self.min_mode]
 
             # Uncomment if you want to visualize all available modes
-
+            
             # if self.darp_instance.visualization:
             #     for mode in range(4):
             #         image = visualize_paths(AllRealPaths_dict[mode], subCellsAssignment_dict[mode],
@@ -207,10 +162,10 @@ class MultiRobotPathPlanner(DARP):
             #         image.visualize_paths(mode)
             #     print("Best Mode:", self.min_mode)
 
-            # Combine all modes to get one mode with the least available turns for each drone
+            #Combine all modes to get one mode with the least available turns for each drone
             combined_modes_paths = []
             combined_modes_turns = []
-
+            
             for r in range(self.darp_instance.droneNo):
                 min_turns = sys.maxsize
                 temp_path = []
@@ -221,35 +176,34 @@ class MultiRobotPathPlanner(DARP):
                 combined_modes_paths.append(temp_path)
                 combined_modes_turns.append(min_turns)
 
-
             self.best_case = turns(combined_modes_paths)
             self.best_case.turns = combined_modes_turns
             self.best_case.find_avg_and_std()
-
+            
             # Retrieve number of cells per robot for the best case configuration
             best_case_num_paths = [len(x) for x in self.best_case.paths]
             best_case_returnPaths = self.best_case.paths
-
-            # visualize best case
+            
+            #visualize best case
             if self.darp_instance.visualization:
                 image = visualize_paths(self.best_case.paths, subCellsAssignment_dict[self.min_mode],
                                         self.darp_instance.droneNo, self.darp_instance.color)
                 image.visualize_paths("Combined Modes")
 
             self.execution_time = time.time() - start_time
-
+            
             print(f'\nResults:')
             print(f'Number of cells per robot: {best_case_num_paths}')
             print(f'Minimum number of cells in robots paths: {min(best_case_num_paths)}')
             print(f'Maximum number of cells in robots paths: {max(best_case_num_paths)}')
             print(f'Average number of cells in robots paths: {np.mean(np.array(best_case_num_paths))}')
             print(f'\nTurns Analysis: {self.best_case}')
-
+            
     def CalcRealBinaryReg(self, BinaryRobotRegion, rows, cols):
-        temp = np.zeros((2 * rows, 2 * cols))
+        temp = np.zeros((2*rows, 2*cols))
         RealBinaryRobotRegion = np.zeros((2 * rows, 2 * cols), dtype=bool)
-        for i in range(2 * rows):
-            for j in range(2 * cols):
+        for i in range(2*rows):
+            for j in range(2*cols):
                 temp[i, j] = BinaryRobotRegion[(int(i / 2))][(int(j / 2))]
                 if temp[i, j] == 0:
                     RealBinaryRobotRegion[i, j] = False
@@ -279,13 +233,13 @@ if __name__ == '__main__':
         help='Dimensions of the Grid (default: (10, 10))')
     argparser.add_argument(
         '-obs_pos',
-        default=[],
+        default=[5, 6, 7],
         nargs='*',
         type=int,
         help='Obstacles Positions (default: None)')
     argparser.add_argument(
         '-in_pos',
-        default=[1, 19, 41],
+        default=[0, 3, 9],
         nargs='*',
         type=int,
         help='Initial Positions of the robots (default: (1, 3, 9))')
@@ -306,4 +260,5 @@ if __name__ == '__main__':
         help='Visualize results (default: False)')
     args = argparser.parse_args()
 
-    MultiRobotPathPlanner(args.grid[0], args.grid[1], args.nep, args.in_pos, args.portions, args.obs_pos, args.vis)
+
+    MultiRobotPathPlanner(args.grid[0], args.grid[1], args.nep, args.in_pos,  args.portions, args.obs_pos, args.vis)

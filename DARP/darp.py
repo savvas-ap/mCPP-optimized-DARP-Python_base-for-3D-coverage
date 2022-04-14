@@ -1,5 +1,4 @@
 import numpy as np
-import copy
 import sys
 import cv2
 from DARP.Visualization import darp_area_visualization
@@ -14,9 +13,9 @@ random.seed(1)
 os.environ['PYTHONHASHSEED'] = str(1)
 np.random.seed(1)
 
-
 @njit(fastmath=True)
 def assign(droneNo, rows, cols, GridEnv, MetricMatrix, A):
+
     ArrayOfElements = np.zeros(droneNo)
     for i in range(rows):
         for j in range(cols):
@@ -35,12 +34,10 @@ def assign(droneNo, rows, cols, GridEnv, MetricMatrix, A):
                 A[i, j] = droneNo
     return A, ArrayOfElements
 
-
 @njit(fastmath=True)
 def inverse_binary_map_as_uint8(BinaryMap):
     # cv2.distanceTransform needs input of dtype unit8 (8bit)
     return np.logical_not(BinaryMap).astype(np.uint8)
-
 
 @njit(fastmath=True)
 def euclidian_distance_points2d(array1: np.array, array2: np.array) -> np.float_:
@@ -50,28 +47,26 @@ def euclidian_distance_points2d(array1: np.array, array2: np.array) -> np.float_
                    ((array1[1] - array2[1]) ** 2)
            ) ** 0.5
 
-
 @njit(fastmath=True)
-def constructBinaryImages(A, robo_start_point, rows, cols):
-    BinaryRobot = np.copy(A)
-    BinaryNonRobot = np.copy(A)
+def constructBinaryImages(labels_im, robo_start_point, rows, cols):
+    BinaryRobot = np.copy(labels_im)
+    BinaryNonRobot = np.copy(labels_im)
     for i in range(rows):
         for j in range(cols):
-            if A[i, j] == A[robo_start_point]:
+            if labels_im[i, j] == labels_im[robo_start_point]:
                 BinaryRobot[i, j] = 1
                 BinaryNonRobot[i, j] = 0
-            elif A[i, j] != 0:
+            elif labels_im[i, j] != 0:
                 BinaryRobot[i, j] = 0
                 BinaryNonRobot[i, j] = 1
 
     return BinaryRobot, BinaryNonRobot
 
-
 @njit(fastmath=True)
 def CalcConnectedMultiplier(rows, cols, dist1, dist2, CCvariation):
     returnM = np.zeros((rows, cols))
     MaxV = 0
-    MinV = 2 ** 30
+    MinV = 2**30
 
     for i in range(rows):
         for j in range(cols):
@@ -83,23 +78,22 @@ def CalcConnectedMultiplier(rows, cols, dist1, dist2, CCvariation):
 
     for i in range(rows):
         for j in range(cols):
-            returnM[i, j] = (returnM[i, j] - MinV) * ((2 * CCvariation) / (MaxV - MinV)) + (1 - CCvariation)
+            returnM[i, j] = (returnM[i, j]-MinV)*((2*CCvariation)/(MaxV - MinV)) + (1-CCvariation)
 
     return returnM
 
 
 class DARP:
     def __init__(self, nx, ny, notEqualPortions, given_initial_positions, given_portions, obstacles_positions,
-                 visualization, MaxIter=80000, CCvariation=0.01,
+                 visualization, DarpGrid, MaxIter=80000, CCvariation=0.01,
                  randomLevel=0.0001, dcells=2,
                  importance=False):
 
+
+
         self.rows = nx
         self.cols = ny
-        self.initial_positions, self.obstacles_positions, self.portions = self.sanity_check(given_initial_positions,
-                                                                                            given_portions,
-                                                                                            obstacles_positions,
-                                                                                            notEqualPortions)
+        self.initial_positions, self.obstacles_positions, self.portions = self.sanity_check(given_initial_positions, given_portions, obstacles_positions, notEqualPortions)
 
         self.visualization = visualization
         self.MaxIter = MaxIter
@@ -108,6 +102,7 @@ class DARP:
         self.dcells = dcells
         self.importance = importance
         self.notEqualPortions = notEqualPortions
+    
 
         print("\nInitial Conditions Defined:")
         print("Grid Dimensions:", nx, ny)
@@ -115,41 +110,27 @@ class DARP:
         print("Initial Robots' positions", self.initial_positions)
         print("Portions for each Robot:", self.portions, "\n")
 
-        self.empty_space = []
-        if self.rows > self.cols:
-            for j in range(self.cols, self.rows):
-                for i in range(self.rows):
-                    self.empty_space.append((i, j))
-            self.cols = self.rows
-        elif self.cols > self.rows:
-            for j in range(self.rows, self.cols):
-                for i in range(self.cols):
-                    self.empty_space.append((j, i))
-            self.rows = self.cols
-
         self.droneNo = len(self.initial_positions)
         self.A = np.zeros((self.rows, self.cols))
-        self.defineGridEnv()
+        self.GridEnv = self.defineGridEnv()
+        #self.GridEnv = DarpGrid
 
-        self.connectivity = np.zeros((self.droneNo, self.rows, self.cols))
+        self.connectivity = np.zeros((self.droneNo, self.rows, self.cols), dtype=np.uint8)
         self.BinaryRobotRegions = np.zeros((self.droneNo, self.rows, self.cols), dtype=bool)
 
-        self.AllDistances, self.termThr, self.Notiles, self.DesireableAssign, self.TilesImportance, self.MinimumImportance, self.MaximumImportance = self.construct_Assignment_Matrix()
-        self.MetricMatrix = copy.deepcopy(self.AllDistances)
+        self.MetricMatrix, self.termThr, self.Notiles, self.DesireableAssign, self.TilesImportance, self.MinimumImportance, self.MaximumImportance= self.construct_Assignment_Matrix()
         self.ArrayOfElements = np.zeros(self.droneNo)
         self.color = []
 
         for r in range(self.droneNo):
             np.random.seed(r)
             self.color.append(list(np.random.choice(range(256), size=3)))
-
+        
         np.random.seed(1)
         if self.visualization:
-            self.assignment_matrix_visualization = darp_area_visualization(self.A, self.droneNo, self.color,
-                                                                           self.initial_positions)
+            self.assignment_matrix_visualization = darp_area_visualization(self.A, self.droneNo, self.color, self.initial_positions)
 
     def sanity_check(self, given_initial_positions, given_portions, obs_pos, notEqualPortions):
-
         initial_positions = []
         for position in given_initial_positions:
             if position < 0 or position >= self.rows * self.cols:
@@ -187,19 +168,17 @@ class DARP:
                     sys.exit(5)
 
         return initial_positions, obstacles_positions, portions
-
+          
     def defineGridEnv(self):
-        self.GridEnv = np.full(shape=(self.rows, self.cols), fill_value=-1)  # create non obstacle map with value -1
+        GridEnv = np.full(shape=(self.rows, self.cols), fill_value=-1)  # create non obstacle map with value -1
 
         # obstacle tiles value is -2
         for idx, obstacle_pos in enumerate(self.obstacles_positions):
-            self.GridEnv[obstacle_pos[0], obstacle_pos[1]] = -2
-        for idx, es_pos in enumerate(self.empty_space):
-            self.GridEnv[es_pos] = -2
+            GridEnv[obstacle_pos[0], obstacle_pos[1]] = -2
 
         connectivity = np.zeros((self.rows, self.cols))
-
-        mask = np.where(self.GridEnv == -1)
+        
+        mask = np.where(GridEnv == -1)
         connectivity[mask[0], mask[1]] = 255
         image = np.uint8(connectivity)
         num_labels, labels_im = cv2.connectedComponents(image, connectivity=4)
@@ -207,13 +186,13 @@ class DARP:
         if num_labels > 2:
             print("The environment grid MUST not have unreachable and/or closed shape regions")
             sys.exit(6)
-
+        
         # initial robot tiles will have their array.index as value
         for idx, robot in enumerate(self.initial_positions):
-            self.GridEnv[robot] = idx
+            GridEnv[robot] = idx
             self.A[robot] = idx
 
-        return
+        return GridEnv
 
     def divideRegions(self):
         success = False
@@ -222,14 +201,14 @@ class DARP:
         iteration = 0
 
         while self.termThr <= self.dcells and not success and not cancelled:
-            downThres = (self.Notiles - self.termThr * (self.droneNo - 1)) / (self.Notiles * self.droneNo)
-            upperThres = (self.Notiles + self.termThr) / (self.Notiles * self.droneNo)
+            downThres = (self.Notiles - self.termThr*(self.droneNo-1))/(self.Notiles*self.droneNo)
+            upperThres = (self.Notiles + self.termThr)/(self.Notiles*self.droneNo)
 
             success = True
 
             # Main optimization loop
 
-            iteration = 0
+            iteration=0
 
             while iteration <= self.MaxIter and not cancelled:
                 self.A, self.ArrayOfElements = assign(self.droneNo,
@@ -243,26 +222,19 @@ class DARP:
                 plainErrors = np.zeros((self.droneNo))
                 divFairError = np.zeros((self.droneNo))
 
+                self.update_connectivity()
                 for r in range(self.droneNo):
                     ConnectedMultiplier = np.ones((self.rows, self.cols))
                     ConnectedRobotRegions[r] = True
-                    self.update_connectivity()
-                    image = np.uint8(self.connectivity[r, :, :])
-                    num_labels, labels_im = cv2.connectedComponents(image, connectivity=4)
+                    num_labels, labels_im = cv2.connectedComponents(self.connectivity[r, :, :], connectivity=4)
                     if num_labels > 2:
                         ConnectedRobotRegions[r] = False
-                        BinaryRobot, BinaryNonRobot = constructBinaryImages(labels_im, self.initial_positions[r],
-                                                                            self.rows, self.cols)
+                        BinaryRobot, BinaryNonRobot = constructBinaryImages(labels_im, self.initial_positions[r], self.rows, self.cols)
                         ConnectedMultiplier = CalcConnectedMultiplier(self.rows, self.cols,
-                                                                      self.NormalizedEuclideanDistanceBinary(True,
-                                                                                                             BinaryRobot,
-                                                                                                             BinaryNonRobot),
-                                                                      self.NormalizedEuclideanDistanceBinary(False,
-                                                                                                             BinaryRobot,
-                                                                                                             BinaryNonRobot),
-                                                                      self.CCvariation)
+                                                                      self.NormalizedEuclideanDistanceBinary(True, BinaryRobot),
+                                                                      self.NormalizedEuclideanDistanceBinary(False, BinaryNonRobot), self.CCvariation)
                     ConnectedMultiplierList[r, :, :] = ConnectedMultiplier
-                    plainErrors[r] = self.ArrayOfElements[r] / (self.DesireableAssign[r] * self.droneNo)
+                    plainErrors[r] = self.ArrayOfElements[r]/(self.DesireableAssign[r]*self.droneNo)
                     if plainErrors[r] < downThres:
                         divFairError[r] = downThres - plainErrors[r]
                     elif plainErrors[r] > upperThres:
@@ -285,22 +257,22 @@ class DARP:
                 for r in range(self.droneNo):
                     if totalNegPlainErrors != 0:
                         if divFairError[r] < 0:
-                            correctionMult[r] = 1 + (plainErrors[r] / totalNegPlainErrors) * (TotalNegPerc / 2)
+                            correctionMult[r] = 1 + (plainErrors[r]/totalNegPlainErrors)*(TotalNegPerc/2)
                         else:
-                            correctionMult[r] = 1 - (plainErrors[r] / totalNegPlainErrors) * (TotalNegPerc / 2)
+                            correctionMult[r] = 1 - (plainErrors[r]/totalNegPlainErrors)*(TotalNegPerc/2)
 
                         criterionMatrix = self.calculateCriterionMatrix(
-                            self.TilesImportance[r],
-                            self.MinimumImportance[r],
-                            self.MaximumImportance[r],
-                            correctionMult[r],
-                            divFairError[r] < 0)
+                                self.TilesImportance[r],
+                                self.MinimumImportance[r],
+                                self.MaximumImportance[r],
+                                correctionMult[r],
+                                divFairError[r] < 0)
 
                     self.MetricMatrix[r] = self.FinalUpdateOnMetricMatrix(
-                        criterionMatrix,
-                        self.generateRandomMatrix(),
-                        self.MetricMatrix[r],
-                        ConnectedMultiplierList[r, :, :])
+                            criterionMatrix,
+                            self.generateRandomMatrix(),
+                            self.MetricMatrix[r],
+                            ConnectedMultiplierList[r, :, :])
 
                 iteration += 1
                 if self.visualization:
@@ -308,7 +280,7 @@ class DARP:
                     time.sleep(0.2)
 
             if iteration >= self.MaxIter:
-                self.MaxIter = self.MaxIter / 2
+                self.MaxIter = self.MaxIter/2
                 success = False
                 self.termThr += 1
 
@@ -317,17 +289,17 @@ class DARP:
 
     def getBinaryRobotRegions(self):
         ind = np.where(self.A < self.droneNo)
-        temp = (self.A[ind].astype(int),) + ind
+        temp = (self.A[ind].astype(int),)+ind
         self.BinaryRobotRegions[temp] = True
 
     def generateRandomMatrix(self):
         RandomMatrix = np.zeros((self.rows, self.cols))
-        RandomMatrix = 2 * self.randomLevel * np.random.uniform(0, 1, size=RandomMatrix.shape) + (1 - self.randomLevel)
+        RandomMatrix = 2*self.randomLevel*np.random.uniform(0, 1,size=RandomMatrix.shape) + (1 - self.randomLevel)
         return RandomMatrix
 
     def FinalUpdateOnMetricMatrix(self, CM, RM, currentOne, CC):
         MMnew = np.zeros((self.rows, self.cols))
-        MMnew = currentOne * CM * RM * CC
+        MMnew = currentOne*CM*RM*CC
 
         return MMnew
 
@@ -338,16 +310,16 @@ class DARP:
         return True
 
     def update_connectivity(self):
-        self.connectivity = np.zeros((self.droneNo, self.rows, self.cols))
+        self.connectivity = np.zeros((self.droneNo, self.rows, self.cols), dtype=np.uint8)
         for i in range(self.droneNo):
             mask = np.where(self.A == i)
             self.connectivity[i, mask[0], mask[1]] = 255
 
     # Construct Assignment Matrix
     def construct_Assignment_Matrix(self):
-        Notiles = self.rows * self.cols
-        fair_division = 1 / self.droneNo
-        effectiveSize = Notiles - self.droneNo - len(self.obstacles_positions) - len(self.empty_space)
+        Notiles = self.rows*self.cols
+        fair_division = 1/self.droneNo
+        effectiveSize = Notiles - self.droneNo - len(self.obstacles_positions)
         termThr = 0
 
         if effectiveSize % self.droneNo != 0:
@@ -371,15 +343,14 @@ class DARP:
             for y in range(self.cols):
                 tempSum = 0
                 for r in range(self.droneNo):
-                    AllDistances[r, x, y] = euclidian_distance_points2d(np.array(self.initial_positions[r]),
-                                                                        np.array((x, y)))  # E!
+                    AllDistances[r, x, y] = euclidian_distance_points2d(np.array(self.initial_positions[r]), np.array((x, y))) # E!
                     if AllDistances[r, x, y] > MaximunDist[r]:
                         MaximunDist[r] = AllDistances[r, x, y]
                     tempSum += AllDistances[r, x, y]
 
                 for r in range(self.droneNo):
                     if tempSum - AllDistances[r, x, y] != 0:
-                        TilesImportance[r, x, y] = 1 / (tempSum - AllDistances[r, x, y])
+                        TilesImportance[r, x, y] = 1/(tempSum - AllDistances[r, x, y])
                     else:
                         TilesImportance[r, x, y] = 1
                     # Todo FixMe!
@@ -391,36 +362,28 @@ class DARP:
 
         return AllDistances, termThr, Notiles, DesireableAssign, TilesImportance, MinimumImportance, MaximumImportance
 
-    def calculateCriterionMatrix(self, TilesImportance, MinimumImportance, MaximumImportance, correctionMult,
-                                 smallerthan_zero, ):
+    def calculateCriterionMatrix(self, TilesImportance, MinimumImportance, MaximumImportance, correctionMult, smallerthan_zero,):
         returnCrit = np.zeros((self.rows, self.cols))
         if self.importance:
             if smallerthan_zero:
-                returnCrit = (TilesImportance - MinimumImportance) * (
-                            (correctionMult - 1) / (MaximumImportance - MinimumImportance)) + 1
+                returnCrit = (TilesImportance- MinimumImportance)*((correctionMult-1)/(MaximumImportance-MinimumImportance)) + 1
             else:
-                returnCrit = (TilesImportance - MinimumImportance) * (
-                            (1 - correctionMult) / (MaximumImportance - MinimumImportance)) + correctionMult
+                returnCrit = (TilesImportance- MinimumImportance)*((1-correctionMult)/(MaximumImportance-MinimumImportance)) + correctionMult
         else:
             returnCrit[:, :] = correctionMult
 
         return returnCrit
 
-    def NormalizedEuclideanDistanceBinary(self, RobotR, BinaryRobot, BinaryNonRobot):
-        if RobotR:
-            distRobot = cv2.distanceTransform(inverse_binary_map_as_uint8(BinaryRobot), distanceType=2, maskSize=0,
-                                              dstType=5)
-        else:
-            distRobot = cv2.distanceTransform(inverse_binary_map_as_uint8(BinaryNonRobot), distanceType=2, maskSize=0,
-                                              dstType=5)
-
+    def NormalizedEuclideanDistanceBinary(self, RobotR, BinaryMap):
+        distRobot = cv2.distanceTransform(inverse_binary_map_as_uint8(BinaryMap), distanceType=2, maskSize=0, dstType=5)
         MaxV = np.max(distRobot)
         MinV = np.min(distRobot)
 
-        # Normalization
+        #Normalization
         if RobotR:
-            distRobot = (distRobot - MinV) * (1 / (MaxV - MinV)) + 1
+            distRobot = (distRobot - MinV)*(1/(MaxV-MinV)) + 1
         else:
-            distRobot = (distRobot - MinV) * (1 / (MaxV - MinV))
+            distRobot = (distRobot - MinV)*(1/(MaxV-MinV))
 
         return distRobot
+
