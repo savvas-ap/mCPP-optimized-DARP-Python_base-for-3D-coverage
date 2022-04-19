@@ -59,7 +59,7 @@ class PlotNEDPaths:
 		# plot path for each robot + init_pos
 		for i in range(self.droneNo):
 			plt.plot(x[i], y[i])
-			plt.scatter(x[i], y[i])
+			# plt.scatter(x[i], y[i])
 			plt.scatter(x_init_pos[i], y_init_pos[i], color='red')
 
 		# plot polygon
@@ -68,6 +68,10 @@ class PlotNEDPaths:
 		if len(self.cartObst) > 0:
 			plt.plot(obstx, obsty, '--', color='red')
 
+		if self.optuna:
+			plt.title("Optimal Initial Positions")
+		else:
+			plt.title("Random Initial Positions")
 		# Merge all in one figure
 		plt.show()
 

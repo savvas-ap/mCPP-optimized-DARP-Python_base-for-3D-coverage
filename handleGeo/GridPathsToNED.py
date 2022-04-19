@@ -1,6 +1,3 @@
-
-
-
 class GridPathsToNED:
 
     def __init__(self, optimization, droneNo, subNodes, rotate):
@@ -43,6 +40,9 @@ class GridPathsToNED:
                 j = yInit
 
                 iWaypoints.append([self.subNodes[xInit][yInit][0], self.subNodes[xInit][yInit][1]])
+                # iWaypoints = [
+                #     [self.subNodes[[i for i in range(len(self.subNodes))]][[j for j in range(len(self.subNodes[0]))][0]][0],
+                #      self.subNodes[[i for i in range(len(self.subNodes))]][[j for j in range(len(self.subNodes[0][0]))][0]][1]]]
 
                 condition = True
                 while condition:

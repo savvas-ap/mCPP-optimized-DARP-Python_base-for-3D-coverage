@@ -1,8 +1,8 @@
 import pickle
 import unittest
-from darp import DARP
+from DARP.darp import DARP
 import numpy as np
-from multiRobotPathPlanner import MultiRobotPathPlanner
+from DARP.multiRobotPathPlanner import MultiRobotPathPlanner
 from parameterized import parameterized, parameterized_class
 from nose.tools import assert_true, assert_almost_equal
 
@@ -29,7 +29,7 @@ cases = [
     MultiRobotPathPlanner(50, 50,
                           False, [500, 624, 1500, 2159, 2],
                           [0.2, 0.3, 0.5], [2490, 2491, 2492, 2493, 2494, 2495, 2496, 2497, 2498, 2499],
-                          False),
+                          False)
 ]
 
 @parameterized_class(('multiRobot', 'case'), [
@@ -55,8 +55,7 @@ class TestDARP(unittest.TestCase):
             groundTruthIterations = pickle.load(handle)    
         assert_true(self.multiRobot.iterations <= groundTruthIterations)
 
-    def test_DARP_iterations(self):
+    def test_DARP_Execution_time(self):
         with open(f'unitTests/test{self.case}_execution_time.pickle', 'rb') as handle:
             groundTruthExecutionTime = pickle.load(handle)    
         assert_true(self.multiRobot.execution_time <= groundTruthExecutionTime + 1e-01)
-

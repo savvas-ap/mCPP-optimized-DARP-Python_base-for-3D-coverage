@@ -12,6 +12,7 @@ import optuna
 from optuna.samplers import TPESampler
 import sys
 
+sys.path.append('DARP')
 from DARP.multiRobotPathPlanner import MultiRobotPathPlanner
 from DARP.DARPinPoly import DARPinPoly
 from handleGeo.ConvCoords import ConvCoords
@@ -23,7 +24,6 @@ from optuna.structs import TrialPruned
 from visualizeNEDPaths.visualizeNEDPaths import PlotNEDPaths
 from handleGeo.GridPathsToNED import GridPathsToNED
 from handleGeo import Dist
-sys.path.append('DARP')
 
 
 class optimize():
@@ -165,7 +165,7 @@ class optimize():
 
 
 def initializeDARPGrid(randomInitPos, l, m, initialPos, megaNodes, theta, shiftX,
-                       shiftY):
+                       shiftY, DARPgrid):
     if randomInitPos:
 
         # Add drones in random initial positions
@@ -173,11 +173,7 @@ def initializeDARPGrid(randomInitPos, l, m, initialPos, megaNodes, theta, shiftX
         while c < droneNo:
             # Initial positions of drones
             ind1 = random.randrange(0, l, 1)
-
-            # i1 = ind1.nextInt(l)
             ind2 = random.randrange(0, m, 1)
-
-            # i2 = ind2.nextInt(m)
             if DARPgrid[ind1][ind2] == 0:
                 DARPgrid[ind1][ind2] = 2
                 c += 1
@@ -191,7 +187,7 @@ def initializeDARPGrid(randomInitPos, l, m, initialPos, megaNodes, theta, shiftX
         # Convert initial positions from WGS84 to NED
         initPosNED = ConvCoords(geoCoords, geoObstacles).convWGS84ToNED(initialPos)
 
-        # Rotate and shift intial positions
+        # Rotate and shift initial positions
         rotate = Rotate()
         rotate.setTheta(theta)
         initialPosNED = rotate.rotatePolygon(initPosNED)
@@ -220,22 +216,22 @@ if __name__ == '__main__':
     """ DEFINE THE DRONE'S SPECS """
 
     # # Phantom 4 pro Image Sensor specs
-    # HFOV = 73.4
-    # hRes = 5472
-    # ImageWidth = 5472
-    # ImageHeight = 3648
-    # SensorWidth = 13.2
-    # SensorHeight = 8
-    # FocalLength = 8.8
-
-    # RedEdge-M Image Sensor specs
-    HFOV = 46
-    hRes = 1280
-    ImageWidth = 1280
-    ImageHeight = 960
+    HFOV = 73.4
+    hRes = 5472
+    ImageWidth = 5472
+    ImageHeight = 3648
     SensorWidth = 13.2
     SensorHeight = 8
-    FocalLength = 5.4
+    FocalLength = 8.8
+
+    # RedEdge-M Image Sensor specs
+    # HFOV = 46
+    # hRes = 1280
+    # ImageWidth = 1280
+    # ImageHeight = 960
+    # SensorWidth = 13.2
+    # SensorHeight = 8
+    # FocalLength = 5.4
 
 
     def GSD(altitude):
@@ -264,7 +260,7 @@ if __name__ == '__main__':
 
     import json
 
-    file = open('inputVariables_choosepath.json')
+    file = open('inputVariables_choosepath_KavalaPort.json')
     # file = open('inputVariables.json')
     data = json.load(file)
 
@@ -280,8 +276,6 @@ if __name__ == '__main__':
 
     altitude = data['altitude']
     sidelap = data['sidelap']
-    # frontlap = data['frontlap']
-
     scanDist = float("{:.2f}".format(covered(altitude) * (1 - sidelap / 100)))
     print("Scanning Distance:", scanDist)
 
@@ -414,7 +408,7 @@ if __name__ == '__main__':
         # Put drones in initial positions (close to physical or random)
 
         DARPgrid = initializeDARPGrid(randomInitPos, l, m, initial_positions, megaNodes, theta, shiftX,
-                                      shiftY)
+                                      shiftY, DARPgrid)
         positions_DARPgrid = np.where(DARPgrid == 2)
 
         positions_DARPgrid = np.asarray(positions_DARPgrid).T
@@ -457,74 +451,3 @@ if __name__ == '__main__':
                     file_WPs.write('\n')
 
         file_WPs.write('\n')
-
-#     """
-# ########################################################################################################################
-#     ----------------------------------------------  AirSim -------------------------------------------------------------
-# ########################################################################################################################
-#     """
-#     # connect to the AirSim simulator
-#     import airsim
-#
-#     # connect to Drone client
-#     client = airsim.MultirotorClient()
-#     client.confirmConnection()
-#
-#     # enable Drone1 - default drone when opening AirSim
-#     client.enableApiControl(True, "Drone1")
-#     client.armDisarm(True, "Drone1")
-#
-#     # add the corresponding drones
-#     for i in range(droneNo - 1):
-#         done = client.simAddVehicle(vehicle_name="Drone{}".format(i + 2), vehicle_type="simpleflight",
-#                                     pose=airsim.Pose(airsim.Vector3r(1 + i, 0, 0),
-#                                                      airsim.Quaternionr(0, 0, 0, 0)))
-#
-#         client.enableApiControl(True, "Drone{}".format(i + 2))
-#         client.armDisarm(True, "Drone{}".format(i + 2))
-#
-#     z = - altitude
-#     # store waypoints to list
-#     path_drone = [[] for _ in range(droneNo)]
-#     init_pos_drone = []
-#
-#     # ------------------ Read path from mCPP ---------------------------------------------------------------------------
-#
-#     for i in range(droneNo):
-#         init_pos_drone.append(airsim.Vector3r(init_posNED[i][0], init_posNED[i][1], -altitude))
-#         for j in range(len(WaypointsNED[i][0])):
-#             # path_No1.append(airsim.Vector3r(WaypointsNED[0][0][i][0] - 120, WaypointsNED[0][0][i][1] - 70, z))
-#             path_drone[i].append(airsim.Vector3r(WaypointsNED[i][0][j][0], WaypointsNED[i][0][j][1], z))
-#
-#     # # Visualize waypoints
-#     # For Drone1
-#     """ Press T for path visualization"""
-#     client.simPlotPoints(points=init_pos_drone, size=50, is_persistent=True)
-#     client.simPlotLineStrip(points=path_drone[0], color_rgba=[1.0, 2.0, 0, 0], thickness=30, is_persistent=True)
-#     client.simPlotLineStrip(points=path_drone[1], color_rgba=[1.0, -1.0, 1, 1], thickness=30, is_persistent=True)
-#     client.simPlotLineStrip(points=path_drone[2], color_rgba=[1, 0, 0, 1], thickness=30, is_persistent=True)
-#     # for i in range(droneNo):
-#     #     print(i)
-#     #     client.simPlotLineStrip(points=path_drone[i], color_rgba=[1.0, i - 2.0, i - 0, i], thickness=30, is_persistent=True)
-#
-#     airsim.wait_key('Press any key to takeoff')
-#     for i in range(droneNo):
-#         f1 = client.takeoffAsync(vehicle_name="Drone{}".format(i + 1)).join()
-#
-#     print("make sure we are hovering at {} meters...".format(-z))
-#     for i in range(droneNo):
-#         hovering = client.moveToZAsync(z, 5, vehicle_name='Drone{}'.format(i + 1)).join()
-#
-#     # send missions to drones
-#     for i in range(droneNo):
-#         mission = client.moveOnPathAsync(path_drone[i], 3, 500, airsim.DrivetrainType.ForwardOnly,
-#                                          airsim.YawMode(False, 0), 3 + 3 / 2, vehicle_name='Drone{}'.format(i + 1))
-#
-#     # END
-#     airsim.wait_key('Press any key to reset to original state')
-#     for i in range(droneNo):
-#         client.armDisarm(False, "Drone{}".format(i + 1))
-#         client.reset()
-#
-#         # that's enough fun for now. let's quit cleanly
-#         client.enableApiControl(False, "Drone{}".format(i + 1))

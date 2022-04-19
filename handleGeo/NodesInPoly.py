@@ -1,7 +1,6 @@
 ﻿from helpers import MinMax
 import numpy as np
 from handleGeo import InPolygon
-
 from ConnectComponent import ConnectComponent
 import math
 from numba import njit
@@ -16,12 +15,15 @@ class NodesInPoly(object):
         self.hideInfo = hideInfo
 
         self.cartObst = np.array(cartObst)
+
+
         self.shiftX = shiftX
         self.shiftY = shiftY
 
         self.nodeDistance = 2 * self.scanDist
         self.nodeIntervalOffset = self.scanDist / 2
         self.polygonCoordinates = cartCoords
+
 
         self.xMax = MinMax.xMax(self.polygonCoordinates) + self.nodeDistance
         self.xMin = MinMax.xMin(self.polygonCoordinates) - self.nodeDistance
@@ -94,11 +96,12 @@ class NodesInPoly(object):
                     [subNodes[2 * i + 1][2 * j][0], subNodes[2 * i + 1][2 * j][1]],
                     polygonCoordinates):
 
+
                     subNodes, megaNodes, megaNodesCount = checkInPolyAndObstacle(i, j, subNodes, megaNodes, cartObst,
                                                                                  megaNodesCount)
 
                 else:
-                    megaNodes[i][j][2] = 1
+                    megaNodes[i][j][2] = 1  # Obstacle
 
                 subNodes[2 * i][2 * j + 1][2] = megaNodes[i][j][2]
                 subNodes[2 * i + 1][2 * j + 1][2] = megaNodes[i][j][2]
@@ -181,9 +184,9 @@ class NodesInPoly(object):
             #                }
 
     @staticmethod
-    @njit
+    @njit()
     def checkInPolyAndObstacle(i, j, subNodes, megaNodes, cartObst, megaNodesCount):
-        if len(cartObst) > 0:  # TODO: FIX numba error
+        if len(cartObst) > 0:
             for k in range(len(cartObst)):
                 if InPolygon.check([subNodes[2 * i][2 * j + 1][0], subNodes[2 * i][2 * j + 1][1]],
                                    cartObst[k]) or InPolygon.check(
@@ -197,8 +200,8 @@ class NodesInPoly(object):
                     megaNodes[i][j][2] = 0
                     megaNodesCount += 1
 
-        elif megaNodes[i][j][2] != 1:
-            megaNodes[i][j][2] = 0
+        if megaNodes[i][j][2] != 1:
+            megaNodes[i][j][2] = 0  # free space
             megaNodesCount += 1
         return subNodes, megaNodes, megaNodesCount
 

@@ -35,6 +35,7 @@ class Transformations(object):
         rotated = rotate.rotatePolygon(cart)
         rotatedObst = []
 
+
         if len(cartObst) > 0:
             rotatedObst = [[] for _ in range(len(cartObst))]
             for i in range(len(cartObst)):

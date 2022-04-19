@@ -1,5 +1,5 @@
 import numpy as np
-from DARP.Edges import Edge, Graph
+from Edges import Edge, Graph
 import sys
 
 

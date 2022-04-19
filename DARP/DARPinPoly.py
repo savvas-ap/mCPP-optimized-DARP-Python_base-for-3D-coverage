@@ -37,22 +37,36 @@ class DARPinPoly(DARP):
             print(" ~ DARP finished with success ~ ")
             self.darp_instance.A = self.darp_instance.A
         else:
+            randomInitPos = True
             count = 0
-            while self.darp_instance.success is False and count < 5:
+            while self.DARP_success is False and count < 5:
                 count += 1
                 print("\n!!! DARP will rerun for random initial positions !!! ")
-                DARPgrid = np.zeros((nx, ny))
-                for i in range(nx):
-                    for j in range(ny):
-                        DARPgrid[i][j] = int(megaNodes[i][j][2])
+                DARPgrid = megaNodes[:, :, 2].astype(int)
+
+                l = len(megaNodes)
+                m = len(megaNodes[0])
+
+                """ ADDON for DARP_initial_positions module """
+                grid = np.arange(0, l * m).reshape(l, m)
+
+                # Put drones in random initial positions
 
                 DARPgrid = initializeDARPGrid(randomInitPos, nx, ny, initial_positions, megaNodes, theta, shiftX,
-                                              shiftY)
-                self.darp_instance = DARP(nx, ny, notEqualPortions, positions, portions, obs_pos, visualization, DARPgrid, MaxIter=MaxIter, CCvariation=CCvariation,
-                                  randomLevel=randomLevel, dcells=dcells,
-                                  importance=importance)
+                                              shiftY, DARPgrid)
 
-                self.darp_instance.A = self.darp_instance.A
+                positions_DARPgrid = np.where(DARPgrid == 2)
+
+                positions_DARPgrid = np.asarray(positions_DARPgrid).T
+                positions = []
+                for elem in positions_DARPgrid:
+                    positions.append(grid[elem[0], elem[1]])
+
+                self.darp_instance = DARP(nx, ny, notEqualPortions, positions, portions, obs_pos, visualization,
+                                          DARPgrid, MaxIter=MaxIter, CCvariation=CCvariation,
+                                          randomLevel=randomLevel, dcells=dcells,
+                                          importance=importance)
+                self.DARP_success, self.iterations = self.darp_instance.divideRegions()
 
             # self.darp_instance.success, DARPAssignmentMatrix = poly.update()
             if count == 5:
