@@ -6,6 +6,10 @@ import math
 from numba import njit
 
 
+@njit
+def count_non_zero(np_arr):
+    return len(np.nonzero(np_arr)[0])
+
 class NodesInPoly(object):
 
     def __init__(self, cartCoords, cartObst, scanDist, pathsStrictlyInPoly, hideInfo, shiftX, shiftY):
@@ -13,9 +17,10 @@ class NodesInPoly(object):
         self.scanDist = scanDist
         self.pathsStrictlyInPoly = pathsStrictlyInPoly
         self.hideInfo = hideInfo
-
-        self.cartObst = np.array(cartObst)
-
+        if len(cartObst)==0:
+            self.cartObst = np.zeros((1,4,2))
+        else:
+            self.cartObst = np.array(cartObst)
 
         self.shiftX = shiftX
         self.shiftY = shiftY
@@ -186,7 +191,7 @@ class NodesInPoly(object):
     @staticmethod
     @njit()
     def checkInPolyAndObstacle(i, j, subNodes, megaNodes, cartObst, megaNodesCount):
-        if len(cartObst) > 0:
+        if count_non_zero(cartObst.ravel()) != 0:
             for k in range(len(cartObst)):
                 if InPolygon.check([subNodes[2 * i][2 * j + 1][0], subNodes[2 * i][2 * j + 1][1]],
                                    cartObst[k]) or InPolygon.check(

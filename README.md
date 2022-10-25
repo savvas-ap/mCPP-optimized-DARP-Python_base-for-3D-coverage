@@ -1,4 +1,4 @@
-# Cooperative Multi-UAV Coverage Mission Planning Platform for Remote Sensing Applications
+# Cooperative Multi-UAV Coverage Mission Planner for Remote Sensing Applications
 
 ## Motivation
 
@@ -43,7 +43,7 @@ git clone https://github.com/emmarapt/mCPP-optimized-DARP-Python.git
 * To run the application, use:
 
 ```
-python3 darpinPoly.py
+python ChoosePath.py
 ```
 
 ## Usage 

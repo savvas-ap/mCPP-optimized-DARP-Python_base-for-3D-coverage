@@ -1,8 +1,8 @@
 import pickle
 import unittest
-from DARP.darp import DARP
+from darp import DARP
 import numpy as np
-from DARP.multiRobotPathPlanner import MultiRobotPathPlanner
+from multiRobotPathPlanner import MultiRobotPathPlanner
 from parameterized import parameterized, parameterized_class
 from nose.tools import assert_true, assert_almost_equal
 

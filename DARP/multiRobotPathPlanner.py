@@ -1,15 +1,16 @@
 import pickle
 
-from DARP.darp import DARP
+from darp import DARP
 import numpy as np
-from DARP.kruskal import Kruskal
-from DARP.CalculateTrajectories import CalculateTrajectories
-from DARP.Visualization import visualize_paths
+from kruskal import Kruskal
+from CalculateTrajectories import CalculateTrajectories
+from Visualization import visualize_paths
 import sys
 import argparse
-from DARP.turns import turns
+from turns import turns
 from PIL import Image
 import time
+
 
 def get_area_map(path, area=0, obs=-1):
     """
@@ -25,6 +26,7 @@ def get_area_map(path, area=0, obs=-1):
     le_map[ma] = area
     le_map[~ma] = obs
     return le_map
+
 
 def get_area_indices(area, value, inv=False, obstacle=-1):
     """
@@ -56,12 +58,12 @@ def get_area_indices(area, value, inv=False, obstacle=-1):
 
 class MultiRobotPathPlanner(DARP):
     def __init__(self, nx, ny, notEqualPortions, initial_positions, portions,
-                 obs_pos, visualization, DarpGrid, MaxIter=80000, CCvariation=0.01,
+                 obs_pos, visualization, MaxIter=80000, CCvariation=0.01,
                  randomLevel=0.0001, dcells=2, importance=False):
 
         start_time = time.time()
         # Initialize DARP
-        self.darp_instance = DARP(nx, ny, notEqualPortions, initial_positions, portions, obs_pos, visualization, DarpGrid,
+        self.darp_instance = DARP(nx, ny, notEqualPortions, initial_positions, portions, obs_pos, visualization,
                                   MaxIter=MaxIter, CCvariation=CCvariation,
                                   randomLevel=randomLevel, dcells=dcells,
                                   importance=importance)

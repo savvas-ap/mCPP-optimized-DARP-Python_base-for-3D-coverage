@@ -13,10 +13,10 @@ class PlotNEDPaths:
 		self.init_posNED = init_posNED
 		self.optuna = optuna
 
-
 	def plot(self):
 
-		plt.figure()
+		fig = plt.figure()
+		ax = fig.add_subplot(111)
 
 		polyx = []
 		polyy = []
@@ -27,17 +27,12 @@ class PlotNEDPaths:
 		polyx.append(self.cart[0][1])
 		polyy.append(self.cart[0][0])
 
-
 		if len(self.cartObst) > 0:
-			obstx = []
-			obsty = []
+			obst=[[] for _ in range(len(self.cartObst))]
 			for i in range(len(self.cartObst)):
 				for j in range(len(self.cartObst[i])):
-					obstx.append(self.cartObst[i][j][1])
-					obsty.append(self.cartObst[i][j][0])
-			obstx.append(self.cartObst[0][0][1])
-			obsty.append(self.cartObst[0][0][0])
-
+					obst[i].append([self.cartObst[i][j][1], self.cartObst[i][j][0]])
+				obst[i].append([self.cartObst[i][0][1], self.cartObst[i][0][0]])
 
 
 		x = [[] for _ in range(self.droneNo)]
@@ -47,31 +42,48 @@ class PlotNEDPaths:
 		y_init_pos = [[] for _ in range(self.droneNo)]
 
 		for i in range(self.droneNo):
-			if self.optuna:
-				x_init_pos[i].append(self.init_posNED[i][1])
-				y_init_pos[i].append(self.init_posNED[i][0])
-			for j in range(len(self.missionWaypointsNED[i][0])):
-				#for k in range(len(self.missionWaypointsNED[i][j])):
-					#for l in range(len(self.missionWaypointsNED[i][j][k])):
-						x[i].append(self.missionWaypointsNED[i][0][j][1])
-						y[i].append(self.missionWaypointsNED[i][0][j][0])
+			x_init_pos[i].append(self.init_posNED[i][1])
+			y_init_pos[i].append(self.init_posNED[i][0])
+
+
+			for j in range(len(self.missionWaypointsNED[i])):
+				x[i].append(self.missionWaypointsNED[i][j][1])
+				y[i].append(self.missionWaypointsNED[i][j][0])
 
 		# plot path for each robot + init_pos
 		for i in range(self.droneNo):
-			plt.plot(x[i], y[i])
-			# plt.scatter(x[i], y[i])
+			plt.plot(x[i], y[i], label='Drone{}'.format(i + 1))
+			# plt.plot(x[i], y[i], label = '', color='steelblue')#'Drone{}'.format(i + 1))
+			# plt.scatter(x[i], y[i], color='red')
 			plt.scatter(x_init_pos[i], y_init_pos[i], color='red')
 
 		# plot polygon
-		plt.plot(polyx, polyy, '--', color='black')
+		plt.plot(polyx, polyy, '--', color='black', linewidth=1)
 		# plot Obstacle polygon
 		if len(self.cartObst) > 0:
-			plt.plot(obstx, obsty, '--', color='red')
+			obstx = [[] for _ in range(len(self.cartObst))]
+			obsty = [[] for _ in range(len(self.cartObst))]
+			for i in range(len(self.cartObst)):
+				for j in range(len(self.cartObst[i])):
+					obstx[i].append(obst[i][j][0])
+					obsty[i].append(obst[i][j][1])
+				obstx[i].append(obst[i][0][0])
+				obsty[i].append(obst[i][0][1])
+			for i in range(len(self.cartObst)):
+				plt.plot(obstx[i], obsty[i], '--', color='black')
 
 		if self.optuna:
 			plt.title("Optimal Initial Positions")
 		else:
 			plt.title("Random Initial Positions")
+
+		# plt.legend(bbox_to_anchor=(1.02, 1), loc='upper left', borderaxespad=0)
+		plt.legend(loc='upper left')
+
+		ax.set_aspect('equal', adjustable='box')
+
+		plt.axis('off')
+		plt.savefig("Figure.png", transparent=True)
 		# Merge all in one figure
 		plt.show()
 

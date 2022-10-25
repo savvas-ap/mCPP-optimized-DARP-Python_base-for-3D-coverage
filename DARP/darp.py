@@ -1,7 +1,7 @@
 import numpy as np
 import sys
 import cv2
-from DARP.Visualization import darp_area_visualization
+from Visualization import darp_area_visualization
 import time
 import random
 import os
@@ -85,11 +85,9 @@ def CalcConnectedMultiplier(rows, cols, dist1, dist2, CCvariation):
 
 class DARP:
     def __init__(self, nx, ny, notEqualPortions, given_initial_positions, given_portions, obstacles_positions,
-                 visualization, DarpGrid, MaxIter=80000, CCvariation=0.01,
+                 visualization, MaxIter=80000, CCvariation=0.01,
                  randomLevel=0.0001, dcells=2,
                  importance=False):
-
-
 
         self.rows = nx
         self.cols = ny
@@ -113,8 +111,7 @@ class DARP:
         self.droneNo = len(self.initial_positions)
         self.A = np.zeros((self.rows, self.cols))
         self.GridEnv = self.defineGridEnv()
-        #self.GridEnv = DarpGrid
-
+   
         self.connectivity = np.zeros((self.droneNo, self.rows, self.cols), dtype=np.uint8)
         self.BinaryRobotRegions = np.zeros((self.droneNo, self.rows, self.cols), dtype=bool)
 
@@ -171,7 +168,7 @@ class DARP:
           
     def defineGridEnv(self):
         GridEnv = np.full(shape=(self.rows, self.cols), fill_value=-1)  # create non obstacle map with value -1
-
+        
         # obstacle tiles value is -2
         for idx, obstacle_pos in enumerate(self.obstacles_positions):
             GridEnv[obstacle_pos[0], obstacle_pos[1]] = -2
@@ -208,7 +205,7 @@ class DARP:
 
             # Main optimization loop
 
-            iteration = 0
+            iteration=0
 
             while iteration <= self.MaxIter and not cancelled:
                 self.A, self.ArrayOfElements = assign(self.droneNo,

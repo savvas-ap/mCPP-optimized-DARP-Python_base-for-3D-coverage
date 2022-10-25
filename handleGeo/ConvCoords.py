@@ -1,5 +1,4 @@
-﻿# from com.app.choosepath.pathPlanning.handleGeo.coordinates import *
-from handleGeo.coordinates import WGS84
+﻿from handleGeo.coordinates import WGS84
 from handleGeo.coordinates.WGS84 import WGS84_class
 from handleGeo.coordinates.NED import NED
 from handleGeo.coordinates.ECEF import ECEF
