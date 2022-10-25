@@ -24,14 +24,12 @@ After the desired area division is achieved, we use Spanning Tree Coverage algor
 </p>
 
 
-## Requirements
+### Prerequisites
 
-This project was created using:
-
-* Python version >= 3.6.14
-* OpenCV version >= 4.5.2.54
-* Pygame version >= 2.0.1
-* Scipy version >= 1.7.1
+To run the project you should install the required system packages:
+   ```sh
+   pip install -r requirements.txt
+   ```
 
 ## Installation and Running
 
