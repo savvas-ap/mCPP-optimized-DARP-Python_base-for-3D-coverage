@@ -1,7 +1,7 @@
 ﻿from helpers import MinMax
 import numpy as np
 from handleGeo import InPolygon
-from ConnectComponent import ConnectComponent
+from DARP.ConnectComponent import ConnectComponent
 import math
 from numba import njit
 

@@ -9,7 +9,6 @@ Created by emmarapt.
 import numpy as np
 import os
 import random
-import argparse
 import sys
 
 sys.path.append('DARP')
@@ -19,8 +18,8 @@ from nodesPlacementOptimization.Rotate import Rotate
 from visualizeNEDPaths.visualizeNEDPaths import PlotNEDPaths
 from handleGeo.GridPathsToNED import GridPathsToNED
 from handleGeo import Dist
-from real_world_parameter_parser import real_world  # Real World parameter parser
-from darp_x_optuna import optimize
+from handleGeo.real_world_parameter_parser import real_world  # Real World parameter parser
+from DARP.darp_x_optuna import optimize
 
 
 def initializeDARPGrid(randomInitPos, l, m, initialPos, megaNodes, theta, shiftX, shiftY, droneNo):

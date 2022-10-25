@@ -6,7 +6,7 @@ import optuna
 from optuna.samplers import TPESampler
 import sys
 
-sys.path.append('DARP')
+sys.path.append('')
 from DARP.multiRobotPathPlanner import MultiRobotPathPlanner
 from optuna.structs import TrialPruned
 

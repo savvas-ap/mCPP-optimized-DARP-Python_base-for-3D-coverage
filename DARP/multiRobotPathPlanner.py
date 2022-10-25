@@ -1,9 +1,7 @@
-import pickle
-
 from darp import DARP
 import numpy as np
 from kruskal import Kruskal
-from CalculateTrajectories import CalculateTrajectories
+from DARP.CalculateTrajectories import CalculateTrajectories
 from Visualization import visualize_paths
 import sys
 import argparse

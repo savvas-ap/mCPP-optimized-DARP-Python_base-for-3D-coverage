@@ -6,10 +6,6 @@ from handleGeo.ConvCoords import ConvCoords
 from handleGeo.NodesInPoly import NodesInPoly
 from nodesPlacementOptimization.SimulatedAnnealing import SimulatedAnnealing
 from nodesPlacementOptimization.Rotate import Rotate
-from ConnectComponent import ConnectComponent
-from visualizeNEDPaths.visualizeNEDPaths import PlotNEDPaths
-from handleGeo.GridPathsToNED import GridPathsToNED
-from handleGeo import Dist
 
 
 class real_world:
